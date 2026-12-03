@@ -1,0 +1,177 @@
+/**
+ * Notion WP 编辑器样式（区块编辑器内的编辑态辅助样式）。
+ */
+
+.nwp-block-picker {
+	border: 1px dashed #a7aaad;
+	border-radius: 8px;
+	padding: 20px;
+	text-align: center;
+	background: #f6f7f7;
+}
+
+.nwp-block-picker-actions {
+	display: flex;
+	gap: 10px;
+	justify-content: center;
+	margin-top: 10px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.nwp-block-picker-hint {
+	color: #787c82;
+	font-size: 12px;
+}
+
+.nwp-search-results {
+	list-style: none;
+	margin: 10px 0 0;
+	padding: 0;
+	text-align: left;
+	max-height: 240px;
+	overflow-y: auto;
+}
+
+.nwp-search-results li {
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.nwp-search-results button {
+	width: 100%;
+	text-align: left;
+}
+
+.nwp-block-preview {
+	position: relative;
+}
+
+.nwp-block-edit-link {
+	display: inline-block;
+	margin-top: 8px;
+}
+
+.nwp-block-preview-actions {
+	margin-top: 8px;
+}
+
+.nwp-callout-title-input {
+	border: 0 !important;
+	box-shadow: none !important;
+	background: transparent !important;
+	padding: 0 !important;
+	font-weight: 600;
+	width: 100%;
+}
+
+.nwp-callout-title-input:focus {
+	outline: none;
+}
+
+/* 编辑器内的提示块视觉（与前台一致） */
+.editor-styles-wrapper .nwp-callout {
+	border-radius: 8px;
+	padding: 14px 16px;
+	margin: 1.5em 0;
+	border: 1px solid #e5e7eb;
+	border-left: 4px solid #9ca3af;
+}
+
+.editor-styles-wrapper .nwp-callout-info { border-left-color: #3b82f6; background: rgba(59, 130, 246, 0.06); }
+.editor-styles-wrapper .nwp-callout-warning { border-left-color: #eab308; background: rgba(234, 179, 8, 0.08); }
+.editor-styles-wrapper .nwp-callout-success { border-left-color: #22c55e; background: rgba(34, 197, 94, 0.07); }
+.editor-styles-wrapper .nwp-callout-danger { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.07); }
+
+.editor-styles-wrapper .nwp-callout-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.editor-styles-wrapper .nwp-callout-icon {
+	font-size: 18px;
+}
+
+/* 待办编辑态 */
+.editor-styles-wrapper .nwp-todo-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+}
+
+.editor-styles-wrapper .nwp-todo-due {
+	margin-left: auto;
+	font-size: 12px;
+	color: #787c82;
+}
+
+/* 属性侧边栏 */
+.nwp-properties-sidebar .nwp-prop-row {
+	margin: 10px 0;
+}
+
+.nwp-properties-sidebar .nwp-prop-field {
+	width: 100%;
+}
+
+.nwp-properties-sidebar .nwp-prop-label {
+	display: block;
+	font-size: 12px;
+	color: #646970;
+	margin-bottom: 4px;
+}
+
+.nwp-properties-sidebar .nwp-prop-help {
+	font-size: 11px;
+	color: #787c82;
+	margin: 3px 0 0;
+}
+
+.nwp-properties-sidebar .nwp-sidebar-footer {
+	margin-top: 14px;
+}
+
+.nwp-sidebar-state {
+	padding: 20px 10px;
+	text-align: center;
+	color: #646970;
+}
+
+.nwp-sidebar-empty {
+	color: #646970;
+	padding: 12px 4px;
+}
+
+.nwp-multi-options {
+	border: 1px solid #e2e4e7;
+	border-radius: 4px;
+	padding: 6px 10px;
+}
+
+/* 快速新建弹窗 */
+.nwp-dialog {
+	background: #fff;
+	border-radius: 10px;
+	padding: 20px;
+	box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+	max-width: 400px;
+	width: 100%;
+}
+
+.nwp-dialog h3 {
+	margin: 0 0 12px;
+}
+
+.nwp-dialog-actions {
+	display: flex;
+	gap: 8px;
+	justify-content: flex-end;
+	margin-top: 14px;
+}
+
+.components-modal__frame .nwp-dialog {
+	box-shadow: none;
+	padding: 0;
+}

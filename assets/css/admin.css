@@ -1,0 +1,260 @@
+/**
+ * Notion WP 后台样式。
+ */
+
+.nwp-admin .nwp-admin-lead {
+	color: #646970;
+	font-size: 14px;
+	max-width: 720px;
+}
+
+.nwp-admin-actions {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.nwp-badge {
+	display: inline-block;
+	background: #d63638;
+	color: #fff;
+	border-radius: 10px;
+	font-size: 11px;
+	padding: 0 7px;
+	line-height: 17px;
+	margin-left: 4px;
+}
+
+.nwp-db-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 14px;
+	margin: 16px 0;
+}
+
+.nwp-db-card {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 16px;
+	text-decoration: none;
+	color: #1d2327;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	position: relative;
+}
+
+.nwp-db-card:hover {
+	border-color: #2271b1;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+	color: #1d2327;
+}
+
+.nwp-db-card-icon {
+	font-size: 24px;
+}
+
+.nwp-db-card-title {
+	font-weight: 600;
+	font-size: 15px;
+}
+
+.nwp-db-card-meta {
+	color: #646970;
+	font-size: 12px;
+}
+
+.nwp-db-card-open {
+	color: #2271b1;
+	font-size: 12px;
+}
+
+.nwp-empty-card {
+	background: #f6f7f7;
+	border: 1px dashed #c3c4c7;
+	border-radius: 8px;
+	padding: 28px;
+	text-align: center;
+	margin: 16px 0;
+}
+
+.nwp-columns {
+	display: flex;
+	gap: 24px;
+	align-items: flex-start;
+	flex-wrap: wrap;
+}
+
+.nwp-column-main {
+	flex: 2;
+	min-width: 320px;
+}
+
+.nwp-column-side {
+	flex: 1;
+	min-width: 300px;
+}
+
+.nwp-db-meta {
+	color: #646970;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	margin-bottom: 16px;
+}
+
+.nwp-inline-form {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.nwp-row-actions .nwp-inline-form {
+	gap: 4px;
+}
+
+.nwp-danger {
+	color: #b32d2e;
+	border-color: #b32d2e !important;
+}
+
+.nwp-small-code {
+	font-size: 11px;
+	color: #787c82;
+}
+
+.nwp-small-input {
+	width: 80px;
+}
+
+.nwp-template-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 12px;
+	margin-top: 12px;
+}
+
+.nwp-template-card {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 14px;
+	cursor: pointer;
+	background: #fff;
+}
+
+.nwp-template-card:hover {
+	border-color: #2271b1;
+}
+
+.nwp-template-card input {
+	margin-right: 6px;
+}
+
+.nwp-template-card:has(input:checked) {
+	border-color: #2271b1;
+	box-shadow: 0 0 0 1px #2271b1 inset;
+	background: #f0f6fc;
+}
+
+.nwp-template-icon {
+	font-size: 22px;
+}
+
+.nwp-template-desc {
+	font-size: 12px;
+	color: #646970;
+}
+
+.nwp-wizard-step {
+	margin: 24px 0;
+	padding-bottom: 18px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.nwp-wizard-submit {
+	margin-top: 24px;
+}
+
+.nwp-notification-list {
+	list-style: none;
+	margin: 0;
+	max-width: 720px;
+}
+
+.nwp-notification-list li {
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	margin-bottom: 8px;
+	background: #fff;
+}
+
+.nwp-notification-list li.is-unread {
+	border-left: 4px solid #2271b1;
+}
+
+.nwp-notification-list a {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 12px 14px;
+	text-decoration: none;
+	color: #1d2327;
+}
+
+.nwp-notification-list time {
+	color: #787c82;
+	font-size: 12px;
+}
+
+.nwp-meta-box .nwp-prop-row th {
+	width: 160px;
+}
+
+/* 快速新建弹窗（后台） */
+.nwp-admin-modal-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.45);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 100050;
+}
+
+.nwp-admin-modal {
+	background: #fff;
+	border-radius: 10px;
+	padding: 20px;
+	width: 100%;
+	max-width: 400px;
+}
+
+.nwp-admin-modal h3 {
+	margin: 0 0 12px;
+}
+
+.nwp-admin-modal input[type="text"] {
+	width: 100%;
+	border: 1px solid #8c8f94;
+	border-radius: 4px;
+	padding: 6px 10px;
+	margin-bottom: 12px;
+}
+
+.nwp-admin-modal select {
+	margin-bottom: 12px;
+}
+
+.nwp-admin-modal-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}

@@ -1,0 +1,75 @@
+=== Notion WP — 多维表格与内容结构 ===
+Contributors: cshdotcom
+Tags: database, notion, table, views, kanban, calendar, custom fields, block editor
+Requires at least: 6.4
+Tested up to: 6.7
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+用 WordPress 自己的内容，做 Notion 式的组织：给文章和页面加属性，用多种视图查看，在编辑器里两下完成链接、建库、建文章。
+
+== Description ==
+
+Notion WP 把「数据库 / 多维表格」带进 WordPress：行即文章，属性即自定义字段，视图即多种查看方式。它不是 Notion 克隆，而是把 Notion 的组织能力长在 WordPress 自己的内容模型上。
+
+**核心能力**
+
+* **数据库**：三步向导建库（项目 / 任务 / 客户 / 内容日历 / 读书清单 / 会议 / 自定义模板），行即 post，支持复用现有文章类型（给「文章」加属性也可以）。
+* **属性（20+ 类型）**：标题、文本、数字（千分位/百分比/货币/进度条）、单选、多选、状态（待办/进行中/完成三组）、日期（含区间）、人员、文件、复选框、链接、邮箱、电话、公式、关联（双向）、汇总（Rollup）、创建/编辑时间与人、唯一 ID（原子自增）。
+* **8 种视图**：表格、看板（拖拽改状态）、列表、画廊、日历（拖拽改日期、翻月）、时间轴（甘特条 + 今天线）、表单（蜜罐防垃圾、默认建草稿）、图表（纯 SVG 柱状/环图）。
+* **筛选与排序**：按类型提供操作符（包含 / 大于 / 早于 / 是我……），AND/OR 条件组，临时筛选不落库，排序走索引表 + ID 兜底分页稳定。
+* **7 个编辑器区块**：数据库、页面链接（存 post ID，标题实时更新）、提示块、目录（服务端扫标题）、面包屑、模板按钮、待办（勾选状态持久化，游客仅本机）。
+* **编辑器集成**：`[[` 自动补全插入内链；内容属性侧边栏（内联编辑）；发布前检查（空标题拦截）；命令面板 Cmd+K；快速新建两步成稿。
+* **反向链接**：保存时解析页面链接与内链，详情页显示「被以下内容引用」（权限过滤）。
+* **REST API**：`/wp-json/notion-wp/v1` 共 30+ 端点，全部带 permission_callback，错误结构统一（附录 F4），批量 207 逐条报告。
+* **权限**：15 项能力（nwp_*）+ 六角色权限矩阵 + 行级可见性（指定用户/角色）+ 字段级 cap 裁剪。
+* **导入导出**：CSV（UTF-8 BOM、GBK 自动识别、分隔符嗅探、字段映射、逐行错误报告、断点续跑）、Markdown（front matter → 属性）、JSON 备份。
+* **公式引擎**：prop() / if / ifs / 算术 / 字符串 / 日期 / 列表共 40+ 函数，环检测、步数上限、错误不白屏。
+* **集成**：WP-CLI（`wp nwp db list|create|delete`、`wp nwp index rebuild`、`wp nwp cache flush`）、Webhook（HMAC 签名）、ICS 日历订阅、短代码（`[nwp_database]` 等 4 个）、模板标签（`nwp_get_field()` 等）、AI 可选模块（BYOK，未配置时优雅降级）。
+
+**性能与安全**
+
+* 可筛选属性全部写入 `nwp_index` 索引表，避免 meta_query 多条件 JOIN 爆炸；每日低峰一致性校验。
+* 全部 SQL 用 `$wpdb->prepare`，全部输出转义，写操作 nonce + capability 双校验，附件代理保护私密文件。
+* 移动端 782px 断点表格转卡片、筛选变底部抽屉；暗色模式；`prefers-reduced-motion`；WCAG 2.1 AA 基线。
+
+== Installation ==
+
+1. 上传 `notion-wp` 目录到 `/wp-content/plugins/`。
+2. 在「插件」页启用。激活后自动创建示例「项目库」，并引导到建库向导。
+3. 「Notion WP → 新建数据库」三步建库；或编辑器输入 `/database` 插入数据库区块。
+
+== Frequently Asked Questions ==
+
+= 数据存在哪里？ =
+
+行即 `wp_posts`，属性存 postmeta，可筛选属性冗余到 `nwp_index` 索引表。停用插件不删数据；卸载默认保留，可在设置里开启「卸载时删除数据」。
+
+= 支持经典编辑器吗？ =
+
+提供属性元框降级（字段与区块面板一致，服务端统一校验），数据库区块提供短代码 `[nwp_database id="123"]`。
+
+= 和 Yoast / RankMath / 缓存插件冲突吗？ =
+
+不抢 SEO 插件的字段；私密内容自动 noindex、筛选 URL 规范化；内容更新时通知常见缓存插件清理（W3TC / WP Rocket / SG）。
+
+== Screenshots ==
+
+1. 数据库表格视图（行内编辑、筛选、排序）
+2. 看板拖拽改状态
+3. 日历视图拖拽改日期
+4. 建库向导三步流程
+
+== Changelog ==
+
+= 1.0.0 =
+* 首个正式版本：M0~M7 全阶段交付。
+* 20+ 属性类型、8 种视图、7 个区块、公式引擎、双向关联与汇总、行级/字段级权限、CSV/Markdown/JSON 导入导出、WP-CLI、Webhook、ICS、通知中心、AI 可选模块。
+* 110 项集成测试全部通过（附录 C 验收用例 + REST 端到端）。
+
+== Upgrade Notice ==
+
+= 1.0.0 =
+首个版本。

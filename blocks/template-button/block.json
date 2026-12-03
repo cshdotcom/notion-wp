@@ -1,0 +1,21 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "notion-wp/template-button",
+	"title": "模板按钮",
+	"category": "notion-wp",
+	"icon": "playlist-add",
+	"description": "点击插入一组预设内容（会议记录、周报、项目简报）。",
+	"keywords": ["template", "button", "模板", "插入", "预设"],
+	"supports": { "html": false },
+	"attributes": {
+		"templateSlug": { "type": "string", "default": "meeting-notes" },
+		"label": { "type": "string", "default": "" },
+		"icon": { "type": "string", "default": "📋" },
+		"tone": { "type": "string", "default": "info" },
+		"multiple": { "type": "boolean", "default": true }
+	},
+	"editorScript": "notion-wp-blocks",
+	"style": "notion-wp-frontend",
+	"render": "file:./render.php"
+}

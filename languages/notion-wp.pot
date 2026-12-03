@@ -1,0 +1,1660 @@
+# Copyright (C) 2026 cshdotcom
+# This file is distributed under the GPL-2.0-or-later license.
+msgid ""
+msgstr ""
+"Project-Id-Version: Notion WP 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/cshdotcom/notion-wp/issues\n"
+"POT-Creation-Date: 2026-12-03 13:56+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: notion-wp pot generator\n"
+"X-Domain: notion-wp\n"
+
+#: includes/class-properties.php:1133
+msgid "%d 分钟前"
+msgstr ""
+
+#: includes/class-properties.php:1140
+msgid "%d 天前"
+msgstr ""
+
+#: includes/class-properties.php:1137
+msgid "%d 小时前"
+msgstr ""
+
+#: includes/class-views.php:362
+msgid "%s 副本"
+msgstr ""
+
+#: includes/class-admin.php:112
+msgid "%s 条内容"
+msgstr ""
+
+#: includes/class-ai.php:103
+msgid "AI 暂时不可用：%1$s。你可以手动填写，或稍后重试。"
+msgstr ""
+
+#: includes/class-ai.php:93
+msgid "AI 暂时不可用：网络连接失败。你可以手动填写，或稍后重试。"
+msgstr ""
+
+#: includes/class-ai.php:113
+msgid "AI 没有返回有效结果，请重试。"
+msgstr ""
+
+#: includes/class-importer.php:105
+msgid "CSV 文件是空的。"
+msgstr ""
+
+#: includes/class-importer.php:123
+msgid "CSV 里没有可导入的数据。"
+msgstr ""
+
+#: includes/class-importer.php:368
+msgid "JSON 文件格式不正确，缺少 entries。"
+msgstr ""
+
+#: includes/class-plugin.php:232 includes/class-admin.php:36 includes/class-admin.php:37
+msgid "Notion WP"
+msgstr ""
+
+#: includes/class-plugin.php:216 includes/class-plugin.php:229
+msgid "Notion WP 数据表完整"
+msgstr ""
+
+#: includes/class-plugin.php:245
+msgid "Notion WP 缺少数据表"
+msgstr ""
+
+#: notion-wp.php:42 notion-wp.php:42
+msgid "Notion WP 需要 PHP 7.4 或更高版本，当前站点无法启用。请联系主机升级 PHP。"
+msgstr ""
+
+#: notion-wp.php:52 notion-wp.php:52
+msgid "Notion WP 需要 WordPress 6.4 或更高版本。请先升级 WordPress。"
+msgstr ""
+
+#: includes/class-frontend.php:826 includes/class-frontend.php:927
+msgid "Y年n月"
+msgstr ""
+
+#: includes/class-properties.php:1143
+msgid "Y年n月j日"
+msgstr ""
+
+#: includes/class-formula.php:630
+msgid "if() 至少需要 2 个参数：if(条件, 真值)。"
+msgstr ""
+
+#: includes/class-formula.php:329
+msgid "prop() 至少需要一个参数，如 prop(\"状态\")。"
+msgstr ""
+
+#: includes/class-formula.php:322
+msgid "prop() 需要括号，如 prop(\"状态\")。"
+msgstr ""
+
+#: includes/class-formula.php:843
+msgid "split() 的分隔符不能为空。"
+msgstr ""
+
+#: includes/class-properties.php:899
+msgid "“%1$s”不存在选项“%2$s”。"
+msgstr ""
+
+#: includes/class-properties.php:712
+msgid "“%1$s”最多关联 %2$d 条内容。"
+msgstr ""
+
+#: includes/class-formula.php:345
+msgid "“%s”不是有效的公式。取属性值请用 prop(\"属性名\")。"
+msgstr ""
+
+#: includes/class-properties.php:918
+msgid "“%s”不是有效的日期。请使用 2026-12-31 或 2026-12-31 18:00 格式。"
+msgstr ""
+
+#: includes/class-notifications.php:95
+msgid "“%s”指派给了你。"
+msgstr ""
+
+#: includes/class-properties.php:698
+msgid "“%s”是只读属性，不能修改。"
+msgstr ""
+
+#: includes/class-properties.php:766
+msgid "“%s”需要数字类型的值。"
+msgstr ""
+
+#: includes/class-frontend.php:810 includes/class-frontend.php:812
+msgid "一"
+msgstr ""
+
+#: includes/class-frontend.php:810 includes/class-frontend.php:812
+msgid "三"
+msgstr ""
+
+#: includes/class-formula.php:191
+msgid "三元表达式缺少“:”。"
+msgstr ""
+
+#: includes/class-files.php:130
+msgid "上传失败："
+msgstr ""
+
+#: includes/class-importer.php:37
+msgid "上传的文件不可读。"
+msgstr ""
+
+#: includes/class-templates.php:386 includes/class-templates.php:386 includes/class-templates.php:452 includes/class-templates.php:452
+msgid "下周计划"
+msgstr ""
+
+#: includes/class-templates.php:400 includes/class-templates.php:400 includes/class-templates.php:465 includes/class-templates.php:465
+msgid "不做什么："
+msgstr ""
+
+#: includes/class-files.php:124
+msgid "不允许上传这种类型的文件。"
+msgstr ""
+
+#: includes/class-views.php:236
+msgid "不支持的视图类型。"
+msgstr ""
+
+#: includes/class-templates.php:106
+msgid "中"
+msgstr ""
+
+#: includes/class-ai.php:59
+msgid "为下面的内容建议 3~5 个标签，只输出标签，用逗号分隔："
+msgstr ""
+
+#: includes/class-templates.php:367 includes/class-templates.php:367 includes/class-templates.php:434 includes/class-templates.php:434
+msgid "主持人："
+msgstr ""
+
+#: includes/class-frontend.php:810 includes/class-frontend.php:812
+msgid "二"
+msgstr ""
+
+#: includes/class-frontend.php:810 includes/class-frontend.php:812
+msgid "五"
+msgstr ""
+
+#: includes/class-properties.php:29
+msgid "人员"
+msgstr ""
+
+#: includes/class-importer.php:50
+msgid "仅支持 CSV、Markdown、JSON 文件。"
+msgstr ""
+
+#: includes/class-templates.php:71
+msgid "从空白开始，自己添加属性与视图。"
+msgstr ""
+
+#: includes/class-ai.php:119
+msgid "以上内容由 AI 生成，请确认后再使用。"
+msgstr ""
+
+#: includes/class-plugin.php:248 includes/class-plugin.php:248
+msgid "以下数据表缺失，请停用后再启用插件以重建"
+msgstr ""
+
+#: includes/class-templates.php:36
+msgid "任务库：待办、指派、截止日期。适合个人与团队待办。"
+msgstr ""
+
+#: includes/class-templates.php:35
+msgid "任务清单"
+msgstr ""
+
+#: includes/class-templates.php:103
+msgid "优先级"
+msgstr ""
+
+#: includes/class-templates.php:325
+msgid "会员体系设计"
+msgstr ""
+
+#: includes/class-templates.php:366 includes/class-templates.php:366 includes/class-templates.php:433 includes/class-templates.php:433
+msgid "会议信息"
+msgstr ""
+
+#: includes/class-templates.php:64
+msgid "会议库：日期、参会人、决议。行内可用会议模板预填议程（附录 G7）。"
+msgstr ""
+
+#: includes/class-editor.php:105 includes/class-templates.php:63 includes/class-templates.php:364
+msgid "会议记录"
+msgstr ""
+
+#: includes/class-templates.php:107
+msgid "低"
+msgstr ""
+
+#: includes/class-templates.php:152 includes/class-templates.php:187
+msgid "作者"
+msgstr ""
+
+#: includes/class-notifications.php:113
+msgid "你有新的通知"
+msgstr ""
+
+#: includes/class-admin.php:680
+msgid "你没有权限分享。"
+msgstr ""
+
+#: includes/class-rest-tools.php:251
+msgid "你没有权限创建这种内容。"
+msgstr ""
+
+#: includes/class-rest-entries.php:183 includes/class-rest-entries.php:393
+msgid "你没有权限删除这条内容。"
+msgstr ""
+
+#: includes/class-admin.php:621
+msgid "你没有权限导入。"
+msgstr ""
+
+#: includes/class-admin.php:649 includes/class-exporter.php:379
+msgid "你没有权限导出。"
+msgstr ""
+
+#: includes/class-rest-controller.php:50 includes/class-admin.php:267 includes/class-admin.php:501 includes/class-admin.php:550 includes/class-admin.php:700 includes/class-admin.php:709
+msgid "你没有权限执行这个操作。"
+msgstr ""
+
+#: includes/class-rest-entries.php:149
+msgid "你没有权限查看这条内容。"
+msgstr ""
+
+#: includes/class-rest-entries.php:164 includes/class-rest-entries.php:371
+msgid "你没有权限编辑这条内容。"
+msgstr ""
+
+#: includes/class-rest-schema.php:62
+msgid "你没有权限编辑这种内容。"
+msgstr ""
+
+#: includes/class-rest-tools.php:185
+msgid "你没有权限编辑这篇内容。"
+msgstr ""
+
+#: includes/class-rest-views.php:107 includes/class-rest-databases.php:129 includes/class-rest-files.php:55 includes/class-rest-entries.php:197
+msgid "你没有访问权限。"
+msgstr ""
+
+#: includes/class-files.php:86 includes/class-frontend.php:213
+msgid "你没有访问权限。可以申请访问，或返回上一页。"
+msgstr ""
+
+#: includes/class-permissions.php:36
+msgid "使用 AI"
+msgstr ""
+
+#: includes/class-frontend.php:83
+msgid "保存失败，已恢复原值。"
+msgstr ""
+
+#: includes/class-editor.php:182
+msgid "保存失败，请重试"
+msgstr ""
+
+#: includes/class-admin.php:851
+msgid "保存更改"
+msgstr ""
+
+#: includes/class-blocks.php:113
+msgid "信息"
+msgstr ""
+
+#: includes/class-templates.php:400 includes/class-templates.php:400 includes/class-templates.php:465 includes/class-templates.php:465
+msgid "做什么："
+msgstr ""
+
+#: includes/class-templates.php:243 includes/class-templates.php:250 includes/class-templates.php:262
+msgid "全部"
+msgstr ""
+
+#: includes/class-templates.php:256
+msgid "全部客户"
+msgstr ""
+
+#: includes/class-taxonomies.php:59
+msgid "全部标签"
+msgstr ""
+
+#: includes/class-plugin.php:237 includes/class-plugin.php:237
+msgid "全部自定义表（视图、索引、关系、通知、计数器、模板）都已创建。"
+msgstr ""
+
+#: includes/class-templates.php:236
+msgid "全部项目"
+msgstr ""
+
+#: includes/class-templates.php:137
+msgid "公众号"
+msgstr ""
+
+#: includes/class-admin.php:333 includes/class-admin.php:333 includes/class-admin.php:1060 includes/class-admin.php:1060
+msgid "公开"
+msgstr ""
+
+#: includes/class-properties.php:35
+msgid "公式"
+msgstr ""
+
+#: includes/class-properties.php:720
+msgid "公式与汇总由系统计算，不能直接修改。"
+msgstr ""
+
+#: includes/class-formula.php:349
+msgid "公式在此处出现“%s”，无法继续解析。"
+msgstr ""
+
+#: includes/class-formula.php:158
+msgid "公式存在多余的字符。"
+msgstr ""
+
+#: includes/class-rest-databases.php:283 includes/class-rest-databases.php:341
+msgid "公式存在循环引用，请修改后再保存。"
+msgstr ""
+
+#: includes/class-formula.php:179
+msgid "公式嵌套过深。"
+msgstr ""
+
+#: includes/class-formula.php:492
+msgid "公式引用的属性“%s”不存在。"
+msgstr ""
+
+#: includes/class-formula.php:292
+msgid "公式意外结束。"
+msgstr ""
+
+#: includes/class-formula.php:145
+msgid "公式最长 %d 个字符。"
+msgstr ""
+
+#: includes/class-formula.php:422
+msgid "公式计算步数超限，请简化表达式。"
+msgstr ""
+
+#: includes/class-properties.php:1069 includes/class-properties.php:1069
+msgid "公式错误"
+msgstr ""
+
+#: includes/class-frontend.php:810 includes/class-frontend.php:812
+msgid "六"
+msgstr ""
+
+#: includes/class-properties.php:36
+msgid "关联"
+msgstr ""
+
+#: includes/class-frontend.php:50 includes/class-frontend.php:50
+msgid "关闭浮动按钮"
+msgstr ""
+
+#: includes/class-query.php:803
+msgid "其他"
+msgstr ""
+
+#: includes/class-shortcodes.php:63 includes/class-shortcodes.php:63 includes/class-blocks.php:59 includes/class-blocks.php:59
+msgid "内容不可用"
+msgstr ""
+
+#: includes/class-entries.php:117 includes/class-entries.php:176 includes/class-rest-tools.php:299 includes/class-rest-entries.php:146 includes/class-rest-entries.php:161 includes/class-rest-entries.php:180
+msgid "内容不存在。"
+msgstr ""
+
+#: includes/class-editor.php:163 includes/class-frontend.php:159 includes/class-frontend.php:159 includes/class-admin.php:907
+msgid "内容属性"
+msgstr ""
+
+#: includes/class-templates.php:43
+msgid "内容排期：平台、状态、作者、发布日期。适合编辑团队（附录 G2）。"
+msgstr ""
+
+#: includes/class-admin.php:1041
+msgid "内容数"
+msgstr ""
+
+#: includes/class-templates.php:42
+msgid "内容日历"
+msgstr ""
+
+#: includes/class-admin.php:1040
+msgid "内容类型"
+msgstr ""
+
+#: includes/class-entries.php:36 includes/class-rest-schema.php:59
+msgid "内容类型不存在。"
+msgstr ""
+
+#: includes/class-editor.php:135 includes/class-templates.php:358
+msgid "内容结构"
+msgstr ""
+
+#: includes/class-templates.php:370 includes/class-templates.php:370 includes/class-templates.php:437 includes/class-templates.php:437
+msgid "决议"
+msgstr ""
+
+#: includes/class-formula.php:372
+msgid "函数参数列表缺少“)”或“,”。"
+msgstr ""
+
+#: includes/class-permissions.php:35
+msgid "分享"
+msgstr ""
+
+#: includes/class-rest-tools.php:393
+msgid "分享链接数量已达上限，请先撤销旧的链接。"
+msgstr ""
+
+#: includes/class-views.php:24 includes/class-templates.php:267
+msgid "列表"
+msgstr ""
+
+#: includes/class-properties.php:1129
+msgid "刚刚"
+msgstr ""
+
+#: includes/class-properties.php:39
+msgid "创建人"
+msgstr ""
+
+#: includes/class-properties.php:38
+msgid "创建时间"
+msgstr ""
+
+#: includes/class-entries.php:180
+msgid "删除失败，请重试。"
+msgstr ""
+
+#: includes/class-permissions.php:28
+msgid "删除行"
+msgstr ""
+
+#: includes/class-editor.php:83 includes/class-editor.php:167 includes/class-frontend.php:82
+msgid "加载中…"
+msgstr ""
+
+#: includes/class-frontend.php:81 includes/class-frontend.php:547 includes/class-frontend.php:547
+msgid "加载更多"
+msgstr ""
+
+#: includes/class-frontend.php:95
+msgid "勾选仅在本机生效"
+msgstr ""
+
+#: includes/class-rest-entries.php:355
+msgid "单批最多 50 条操作。"
+msgstr ""
+
+#: includes/class-properties.php:25
+msgid "单选"
+msgstr ""
+
+#: includes/class-templates.php:136
+msgid "博客"
+msgstr ""
+
+#: includes/class-editor.php:88
+msgid "卡片"
+msgstr ""
+
+#: includes/class-blocks.php:116
+msgid "危险"
+msgstr ""
+
+#: includes/class-templates.php:192
+msgid "历史"
+msgstr ""
+
+#: includes/class-templates.php:200
+msgid "参会人"
+msgstr ""
+
+#: includes/class-templates.php:367 includes/class-templates.php:367 includes/class-templates.php:434 includes/class-templates.php:434
+msgid "参会人："
+msgstr ""
+
+#: includes/class-templates.php:153
+msgid "发布日期"
+msgstr ""
+
+#: includes/class-formula.php:448
+msgid "取负号需要数字。"
+msgstr ""
+
+#: includes/class-editor.php:95
+msgid "可折叠"
+msgstr ""
+
+#: includes/class-admin.php:1042
+msgid "可见性"
+msgstr ""
+
+#: includes/class-post-types.php:153
+msgid "同名内容类型已存在，请换一个标识。"
+msgstr ""
+
+#: includes/class-formula.php:872 includes/class-properties.php:1072 includes/class-rollup.php:154
+msgid "否"
+msgstr ""
+
+#: includes/class-editor.php:106 includes/class-templates.php:380
+msgid "周报"
+msgstr ""
+
+#: includes/class-properties.php:42
+msgid "唯一 ID"
+msgstr ""
+
+#: includes/class-properties.php:722
+msgid "唯一 ID 创建后不可修改。"
+msgstr ""
+
+#: includes/class-frontend.php:810 includes/class-frontend.php:812
+msgid "四"
+msgstr ""
+
+#: includes/class-editor.php:92
+msgid "图标（emoji）"
+msgstr ""
+
+#: includes/class-views.php:29
+msgid "图表"
+msgstr ""
+
+#: includes/class-frontend.php:987 includes/class-frontend.php:987
+msgid "图表需要一个分类属性（单选/状态）作为维度。"
+msgstr ""
+
+#: includes/class-editor.php:91
+msgid "在新窗口打开"
+msgstr ""
+
+#: includes/class-blocks.php:320 includes/class-blocks.php:320
+msgid "在编辑器中点击可插入模板内容；前台仅展示。"
+msgstr ""
+
+#: includes/class-templates.php:183
+msgid "在读"
+msgstr ""
+
+#: includes/class-templates.php:173
+msgid "备注"
+msgstr ""
+
+#: includes/class-properties.php:31
+msgid "复选框"
+msgstr ""
+
+#: includes/class-properties.php:26
+msgid "多选"
+msgstr ""
+
+#: includes/class-properties.php:792
+msgid "多选属性的值必须是列表。"
+msgstr ""
+
+#: includes/class-importer.php:183
+msgid "字段映射缺少标题列，无法导入。请在映射里把某一列指向\"标题\"。"
+msgstr ""
+
+#: includes/class-formula.php:83
+msgid "字符串缺少结束引号。"
+msgstr ""
+
+#: includes/class-templates.php:324
+msgid "官网改版"
+msgstr ""
+
+#: includes/class-templates.php:147
+msgid "审核"
+msgstr ""
+
+#: includes/class-templates.php:154
+msgid "审核人"
+msgstr ""
+
+#: includes/class-templates.php:49
+msgid "客户 CRM"
+msgstr ""
+
+#: includes/class-templates.php:50
+msgid "客户库：阶段、负责人、最近跟进、联系方式。适合小团队销售管理（附录 G3）。"
+msgstr ""
+
+#: includes/class-permissions.php:33
+msgid "导入"
+msgstr ""
+
+#: includes/class-admin.php:639
+msgid "导入完成：成功 %1$d 条，失败 %2$d 条。"
+msgstr ""
+
+#: includes/class-permissions.php:34
+msgid "导出"
+msgstr ""
+
+#: includes/class-editor.php:181
+msgid "导出 Markdown"
+msgstr ""
+
+#: includes/class-exporter.php:375
+msgid "导出链接已过期（10 分钟有效），请重新导出。"
+msgstr ""
+
+#: includes/class-templates.php:261
+msgid "封面墙"
+msgstr ""
+
+#: includes/class-admin.php:405
+msgid "将删除“%s”属性及所有行的值。建议先导出备份。"
+msgstr ""
+
+#: includes/class-frontend.php:96
+msgid "将删除这条内容，可在回收站恢复。"
+msgstr ""
+
+#: includes/class-templates.php:191
+msgid "小说"
+msgstr ""
+
+#: includes/class-ai.php:40
+msgid "尚未配置 AI 服务。请到 Notion WP 设置里填写接口地址与密钥。"
+msgstr ""
+
+#: includes/class-editor.php:86
+msgid "展示方式"
+msgstr ""
+
+#: includes/class-rest-databases.php:307 includes/class-rest-entries.php:437 includes/class-rest-entries.php:462
+msgid "属性不存在。"
+msgstr ""
+
+#: includes/class-rest-databases.php:361
+msgid "属性不存在或不可删除。"
+msgstr ""
+
+#: includes/class-rest-databases.php:315
+msgid "属性名称不能为空。"
+msgstr ""
+
+#: includes/class-editor.php:172
+msgid "已创建草稿"
+msgstr ""
+
+#: includes/class-rest-tools.php:283
+msgid "已创建草稿“%s”。"
+msgstr ""
+
+#: includes/class-rest-databases.php:373
+msgid "已删除属性“%s”及所有行的值。"
+msgstr ""
+
+#: includes/class-properties.php:1015 includes/class-properties.php:1015 includes/class-properties.php:1050 includes/class-properties.php:1050 includes/class-query.php:823
+msgid "已删除用户"
+msgstr ""
+
+#: includes/class-properties.php:978 includes/class-properties.php:978 includes/class-query.php:800
+msgid "已勾选"
+msgstr ""
+
+#: includes/class-templates.php:149
+msgid "已发布"
+msgstr ""
+
+#: includes/class-templates.php:201
+msgid "已发纪要"
+msgstr ""
+
+#: includes/class-entries.php:51
+msgid "已存在同名内容，别名将自动添加后缀。"
+msgstr ""
+
+#: includes/class-editor.php:102 includes/class-properties.php:421 includes/class-templates.php:90
+msgid "已完成"
+msgstr ""
+
+#: includes/class-post-types.php:72
+msgid "已归档"
+msgstr ""
+
+#: includes/class-views.php:130
+msgid "已提交，感谢你的填写。"
+msgstr ""
+
+#: includes/class-frontend.php:546
+msgid "已显示 %1$d / 共 %2$d"
+msgstr ""
+
+#: includes/class-frontend.php:87
+msgid "已移入回收站"
+msgstr ""
+
+#: includes/class-templates.php:184
+msgid "已读"
+msgstr ""
+
+#: includes/class-templates.php:134
+msgid "平台"
+msgstr ""
+
+#: includes/class-templates.php:326
+msgid "年度复盘"
+msgstr ""
+
+#: includes/class-templates.php:116
+msgid "开发"
+msgstr ""
+
+#: includes/class-templates.php:99
+msgid "开始日期"
+msgstr ""
+
+#: includes/class-frontend.php:1004 includes/class-frontend.php:1004
+msgid "当前筛选没有数据。"
+msgstr ""
+
+#: includes/class-rest-databases.php:225
+msgid "彻底删除需要确认：请传入 confirm=purge，并建议先导出备份。"
+msgstr ""
+
+#: includes/class-properties.php:419 includes/class-templates.php:88
+msgid "待办"
+msgstr ""
+
+#: includes/class-rest-tools.php:304
+msgid "待办不存在或已被删除。"
+msgstr ""
+
+#: includes/class-editor.php:100
+msgid "待办内容…"
+msgstr ""
+
+#: includes/class-editor.php:170 includes/class-frontend.php:49 includes/class-frontend.php:49 includes/class-admin.php:1075
+msgid "快速新建"
+msgstr ""
+
+#: includes/class-frontend.php:48 includes/class-frontend.php:48
+msgid "快速新建内容"
+msgstr ""
+
+#: includes/class-templates.php:182
+msgid "想读"
+msgstr ""
+
+#: includes/class-templates.php:165
+msgid "成交"
+msgstr ""
+
+#: includes/class-blocks.php:115
+msgid "成功"
+msgstr ""
+
+#: includes/class-templates.php:100 includes/class-templates.php:126
+msgid "截止日期"
+msgstr ""
+
+#: includes/class-editor.php:101
+msgid "截止日期（可选）"
+msgstr ""
+
+#: includes/class-editor.php:174
+msgid "打开新标签"
+msgstr ""
+
+#: includes/class-templates.php:190
+msgid "技术"
+msgstr ""
+
+#: includes/class-ai.php:56
+msgid "把下面的内容总结为 1~3 句话，用中文回答："
+msgstr ""
+
+#: includes/class-ai.php:57
+msgid "把下面的内容改写得更清晰、更简洁，保留原意，用中文回答："
+msgstr ""
+
+#: includes/class-ai.php:58
+msgid "把下面的内容翻译成英文："
+msgstr ""
+
+#: includes/class-frontend.php:97
+msgid "拖到这里"
+msgstr ""
+
+#: includes/class-templates.php:125
+msgid "指派给"
+msgstr ""
+
+#: includes/class-templates.php:237 includes/class-templates.php:249
+msgid "按状态"
+msgstr ""
+
+#: includes/class-editor.php:104
+msgid "按钮文字"
+msgstr ""
+
+#: includes/class-templates.php:255
+msgid "按阶段"
+msgstr ""
+
+#: includes/class-frontend.php:93
+msgid "排序"
+msgstr ""
+
+#: includes/class-templates.php:148
+msgid "排期"
+msgstr ""
+
+#: includes/class-views.php:128
+msgid "提交"
+msgstr ""
+
+#: includes/class-editor.php:179 includes/class-blocks.php:311
+msgid "插入模板"
+msgstr ""
+
+#: includes/class-editor.php:175
+msgid "插入链接"
+msgstr ""
+
+#: includes/class-frontend.php:94
+msgid "搜索…"
+msgstr ""
+
+#: includes/class-taxonomies.php:58
+msgid "搜索标签"
+msgstr ""
+
+#: includes/class-editor.php:165
+msgid "搜索页面…"
+msgstr ""
+
+#: includes/class-editor.php:81
+msgid "搜索页面或文章…"
+msgstr ""
+
+#: includes/class-frontend.php:88
+msgid "撤销"
+msgstr ""
+
+#: includes/class-admin.php:479
+msgid "撤销全部分享链接？"
+msgstr ""
+
+#: includes/class-templates.php:146
+msgid "撰写"
+msgstr ""
+
+#: includes/class-rest-controller.php:89
+msgid "操作太频繁，请稍等一分钟再试。"
+msgstr ""
+
+#: includes/class-permissions.php:31
+msgid "改属性（schema）"
+msgstr ""
+
+#: includes/class-permissions.php:30
+msgid "改库设置"
+msgstr ""
+
+#: includes/class-permissions.php:32
+msgid "改视图"
+msgstr ""
+
+#: includes/class-properties.php:24
+msgid "数字"
+msgstr ""
+
+#: includes/class-formula.php:54
+msgid "数字“%s”格式错误。"
+msgstr ""
+
+#: includes/class-templates.php:384 includes/class-templates.php:384 includes/class-templates.php:450 includes/class-templates.php:450
+msgid "数据与亮点"
+msgstr ""
+
+#: includes/class-post-types.php:37 includes/class-post-types.php:38
+msgid "数据库"
+msgstr ""
+
+#: includes/class-frontend.php:204
+msgid "数据库不存在"
+msgstr ""
+
+#: includes/class-rest-tools.php:381 includes/class-rest-tools.php:473 includes/class-rest-tools.php:508 includes/class-rest-views.php:104 includes/template-tags.php:61 includes/class-admin.php:306
+msgid "数据库不存在。"
+msgstr ""
+
+#: includes/class-post-types.php:317
+msgid "数据库不存在或已删除。"
+msgstr ""
+
+#: includes/class-editor.php:109
+msgid "数据库不存在，请重新选择。"
+msgstr ""
+
+#: includes/class-post-types.php:182
+msgid "数据库名称不能为空。请填写名称后重试。"
+msgstr ""
+
+#: includes/class-exporter.php:265
+msgid "数据库视图，请在原站查看"
+msgstr ""
+
+#: includes/class-admin.php:46 includes/class-admin.php:46
+msgid "数据库详情"
+msgstr ""
+
+#: includes/class-properties.php:30
+msgid "文件"
+msgstr ""
+
+#: includes/class-files.php:80 includes/class-files.php:91 includes/class-rest-files.php:51
+msgid "文件不存在。"
+msgstr ""
+
+#: includes/class-properties.php:23
+msgid "文本"
+msgstr ""
+
+#: includes/class-frontend.php:89
+msgid "新建"
+msgstr ""
+
+#: includes/class-post-types.php:113
+msgid "新建%s"
+msgstr ""
+
+#: includes/class-permissions.php:29
+msgid "新建/删除数据库"
+msgstr ""
+
+#: includes/class-editor.php:75 includes/class-editor.php:177 includes/class-admin.php:45 includes/class-admin.php:45 includes/class-post-types.php:39
+msgid "新建数据库"
+msgstr ""
+
+#: includes/class-editor.php:169
+msgid "新建文章"
+msgstr ""
+
+#: includes/class-permissions.php:26
+msgid "新建行"
+msgstr ""
+
+#: includes/class-editor.php:168
+msgid "无权限"
+msgstr ""
+
+#: includes/class-frontend.php:90
+msgid "无标题"
+msgstr ""
+
+#: includes/class-post-types.php:217
+msgid "无法保存内容类型配置。"
+msgstr ""
+
+#: includes/class-rest-databases.php:206
+msgid "无法保存数据库设置。"
+msgstr ""
+
+#: includes/class-views.php:265 includes/class-views.php:333
+msgid "无法保存视图。"
+msgstr ""
+
+#: includes/class-formula.php:758
+msgid "无法把列表转为数字。"
+msgstr ""
+
+#: includes/class-formula.php:129
+msgid "无法识别的字符“%s”。"
+msgstr ""
+
+#: includes/class-frontend.php:213 includes/class-properties.php:1061 includes/class-properties.php:1061
+msgid "无访问权限"
+msgstr ""
+
+#: includes/class-frontend.php:810 includes/class-frontend.php:812
+msgid "日"
+msgstr ""
+
+#: includes/class-views.php:26 includes/class-templates.php:248 includes/class-templates.php:268
+msgid "日历"
+msgstr ""
+
+#: includes/class-frontend.php:761 includes/class-frontend.php:761
+msgid "日历视图需要一个日期属性。请先在数据库里添加日期属性。"
+msgstr ""
+
+#: includes/class-properties.php:28 includes/class-templates.php:199 includes/class-templates.php:209
+msgid "日期"
+msgstr ""
+
+#: includes/class-properties.php:734
+msgid "日期格式不正确，应为 Y-m-d 或 Y-m-d H:i:s。"
+msgstr ""
+
+#: includes/class-formula.php:595
+msgid "日期比较需要合法的日期值。"
+msgstr ""
+
+#: includes/class-templates.php:367 includes/class-templates.php:367 includes/class-templates.php:434 includes/class-templates.php:434
+msgid "日期："
+msgstr ""
+
+#: includes/class-views.php:27
+msgid "时间轴"
+msgstr ""
+
+#: includes/class-frontend.php:887 includes/class-frontend.php:887
+msgid "时间轴视图需要开始与结束日期属性。请先在数据库里添加日期属性。"
+msgstr ""
+
+#: includes/class-formula.php:872 includes/class-properties.php:1072 includes/class-rollup.php:154
+msgid "是"
+msgstr ""
+
+#: includes/class-editor.php:97
+msgid "显示到层级"
+msgstr ""
+
+#: includes/class-editor.php:89
+msgid "显示图标"
+msgstr ""
+
+#: includes/class-editor.php:79
+msgid "显示工具栏（筛选/搜索/新建）"
+msgstr ""
+
+#: includes/class-editor.php:90
+msgid "显示摘要"
+msgstr ""
+
+#: includes/class-editor.php:84
+msgid "更换"
+msgstr ""
+
+#: includes/class-taxonomies.php:61
+msgid "更新标签"
+msgstr ""
+
+#: includes/class-formula.php:707
+msgid "替换的查找内容不能为空。"
+msgstr ""
+
+#: includes/class-properties.php:41
+msgid "最后编辑人"
+msgstr ""
+
+#: includes/class-properties.php:40
+msgid "最后编辑时间"
+msgstr ""
+
+#: includes/class-templates.php:170
+msgid "最近跟进"
+msgstr ""
+
+#: includes/class-query.php:798
+msgid "未分配"
+msgstr ""
+
+#: includes/class-properties.php:979 includes/class-properties.php:979 includes/class-query.php:801
+msgid "未勾选"
+msgstr ""
+
+#: includes/class-ai.php:62
+msgid "未知的 AI 动作。"
+msgstr ""
+
+#: includes/class-formula.php:879
+msgid "未知的公式函数“%s”。"
+msgstr ""
+
+#: includes/class-formula.php:459
+msgid "未知的公式节点。"
+msgstr ""
+
+#: includes/class-rest-entries.php:402
+msgid "未知的批量操作。"
+msgstr ""
+
+#: includes/class-rollup.php:177
+msgid "未知的汇总方式。"
+msgstr ""
+
+#: includes/class-formula.php:617
+msgid "未知的运算符。"
+msgstr ""
+
+#: includes/class-frontend.php:1014 includes/class-admin.php:941 includes/class-admin.php:941 includes/class-query.php:807
+msgid "未设置"
+msgstr ""
+
+#: includes/class-templates.php:382 includes/class-templates.php:382 includes/class-templates.php:448 includes/class-templates.php:448
+msgid "本周进展"
+msgstr ""
+
+#: includes/class-permissions.php:25
+msgid "查看单行"
+msgstr ""
+
+#: includes/class-editor.php:180
+msgid "查看反向链接"
+msgstr ""
+
+#: includes/class-permissions.php:23
+msgid "查看数据库"
+msgstr ""
+
+#: includes/class-permissions.php:22
+msgid "查看数据库列表"
+msgstr ""
+
+#: includes/class-permissions.php:24
+msgid "查询行"
+msgstr ""
+
+#: includes/class-taxonomies.php:56 includes/class-taxonomies.php:57 includes/class-templates.php:113 includes/class-templates.php:189
+msgid "标签"
+msgstr ""
+
+#: includes/class-post-types.php:142
+msgid "标识只能包含小写字母、数字和下划线。"
+msgstr ""
+
+#: includes/class-editor.php:94 includes/class-editor.php:98 includes/class-exporter.php:91 includes/class-properties.php:22 includes/class-properties.php:82 includes/class-properties.php:291
+msgid "标题"
+msgstr ""
+
+#: includes/class-entries.php:33 includes/class-entries.php:125
+msgid "标题不能为空。请填写标题后重试。"
+msgstr ""
+
+#: includes/class-importer.php:241
+msgid "标题为空。"
+msgstr ""
+
+#: includes/class-editor.php:103
+msgid "模板"
+msgstr ""
+
+#: includes/class-formula.php:698
+msgid "正则表达式无效。"
+msgstr ""
+
+#: includes/class-formula.php:694
+msgid "正则表达式过长。"
+msgstr ""
+
+#: includes/class-frontend.php:343 includes/class-frontend.php:343
+msgid "此视图带有筛选条件"
+msgstr ""
+
+#: includes/class-rest-entries.php:340
+msgid "永久删除需要管理员权限。"
+msgstr ""
+
+#: includes/class-properties.php:37
+msgid "汇总"
+msgstr ""
+
+#: includes/class-rollup.php:54
+msgid "汇总的目标属性不存在。"
+msgstr ""
+
+#: includes/class-rollup.php:28
+msgid "汇总缺少关联设置。"
+msgstr ""
+
+#: includes/class-editor.php:82 includes/class-editor.php:166
+msgid "没有找到内容"
+msgstr ""
+
+#: includes/class-frontend.php:84
+msgid "没有符合条件的内容。清除筛选看看全部。"
+msgstr ""
+
+#: includes/class-blocks.php:114
+msgid "注意"
+msgstr ""
+
+#: includes/class-templates.php:166
+msgid "流失"
+msgstr ""
+
+#: includes/class-taxonomies.php:62
+msgid "添加标签"
+msgstr ""
+
+#: includes/class-editor.php:99
+msgid "添加标题后自动生成目录。"
+msgstr ""
+
+#: includes/class-frontend.php:91
+msgid "清除筛选"
+msgstr ""
+
+#: includes/class-templates.php:163
+msgid "潜在"
+msgstr ""
+
+#: includes/class-properties.php:27 includes/class-templates.php:97 includes/class-templates.php:124 includes/class-templates.php:143 includes/class-templates.php:180 includes/class-templates.php:207
+msgid "状态"
+msgstr ""
+
+#: includes/class-properties.php:34 includes/class-templates.php:171
+msgid "电话"
+msgstr ""
+
+#: includes/class-views.php:25
+msgid "画廊"
+msgstr ""
+
+#: includes/class-shortcodes.php:123 includes/class-blocks.php:161 includes/class-blocks.php:205 includes/class-blocks.php:205
+msgid "目录"
+msgstr ""
+
+#: includes/class-importer.php:155 includes/class-importer.php:285 includes/class-importer.php:373
+msgid "目标数据库不存在。"
+msgstr ""
+
+#: includes/class-views.php:23 includes/class-templates.php:242
+msgid "看板"
+msgstr ""
+
+#: includes/class-frontend.php:579 includes/class-frontend.php:579
+msgid "看板需要一个单选或状态属性来分组。请在视图设置里选择分组属性。"
+msgstr ""
+
+#: includes/class-admin.php:367
+msgid "确定删除这个视图？"
+msgstr ""
+
+#: includes/class-admin.php:333 includes/class-admin.php:333 includes/class-admin.php:1060 includes/class-admin.php:1060
+msgid "私密"
+msgstr ""
+
+#: includes/class-shortcodes.php:66 includes/class-shortcodes.php:66 includes/class-editor.php:183 includes/class-blocks.php:64 includes/class-blocks.php:64 includes/class-frontend.php:210
+msgid "私密内容"
+msgstr ""
+
+#: includes/class-frontend.php:210
+msgid "私密内容，无权查看。"
+msgstr ""
+
+#: includes/class-blocks.php:277 includes/class-blocks.php:277
+msgid "私密页面"
+msgstr ""
+
+#: includes/class-editor.php:85
+msgid "移除"
+msgstr ""
+
+#: includes/class-templates.php:331
+msgid "第一条示例内容"
+msgstr ""
+
+#: includes/class-templates.php:332
+msgid "第二条示例内容"
+msgstr ""
+
+#: includes/class-frontend.php:92
+msgid "筛选"
+msgstr ""
+
+#: includes/class-query.php:247
+msgid "筛选引用了不存在的属性“%s”。"
+msgstr ""
+
+#: includes/class-formula.php:952
+msgid "算术运算需要数字，遇到“%s”。"
+msgstr ""
+
+#: includes/class-admin.php:327
+msgid "管理全部%s"
+msgstr ""
+
+#: includes/class-post-types.php:148
+msgid "类型标识过长，\"nwp_%s\" 超出 20 字符上限。"
+msgstr ""
+
+#: includes/class-admin.php:727
+msgid "索引重建完成：共处理 %d 条内容。"
+msgstr ""
+
+#: includes/class-editor.php:80
+msgid "紧凑模式"
+msgstr ""
+
+#: includes/class-properties.php:747
+msgid "结束时间不能早于开始时间。"
+msgstr ""
+
+#: includes/class-editor.php:173
+msgid "继续编辑"
+msgstr ""
+
+#: includes/class-post-types.php:114
+msgid "编辑%s"
+msgstr ""
+
+#: includes/class-post-types.php:40
+msgid "编辑数据库"
+msgstr ""
+
+#: includes/class-taxonomies.php:60
+msgid "编辑标签"
+msgstr ""
+
+#: includes/class-editor.php:76 includes/class-editor.php:178
+msgid "编辑此数据库"
+msgstr ""
+
+#: includes/class-permissions.php:27
+msgid "编辑行"
+msgstr ""
+
+#: includes/class-importer.php:320
+msgid "缺少一级标题。"
+msgstr ""
+
+#: includes/class-formula.php:303
+msgid "缺少右括号。"
+msgstr ""
+
+#: includes/class-frontend.php:86
+msgid "网络连接失败。检查网络后重试。"
+msgstr ""
+
+#: includes/class-templates.php:397 includes/class-templates.php:397 includes/class-templates.php:462 includes/class-templates.php:462
+msgid "背景与目标"
+msgstr ""
+
+#: includes/class-templates.php:70
+msgid "自定义（空白）"
+msgstr ""
+
+#: includes/class-editor.php:108
+msgid "自适应"
+msgstr ""
+
+#: includes/class-views.php:381
+msgid "至少保留一个视图。"
+msgstr ""
+
+#: includes/class-editor.php:93
+msgid "色调"
+msgstr ""
+
+#: includes/class-templates.php:399 includes/class-templates.php:399 includes/class-templates.php:464 includes/class-templates.php:464
+msgid "范围"
+msgstr ""
+
+#: includes/class-editor.php:87
+msgid "行内链接"
+msgstr ""
+
+#: includes/class-templates.php:372 includes/class-templates.php:372 includes/class-templates.php:439 includes/class-templates.php:439
+msgid "行动项"
+msgstr ""
+
+#: includes/class-views.php:28
+msgid "表单"
+msgstr ""
+
+#: includes/class-views.php:135
+msgid "表单已关闭，不再接收提交。"
+msgstr ""
+
+#: includes/class-views.php:22 includes/class-templates.php:273
+msgid "表格"
+msgstr ""
+
+#: includes/class-backlinks.php:98 includes/class-backlinks.php:98
+msgid "被以下内容引用"
+msgstr ""
+
+#: includes/class-backlinks.php:97 includes/class-backlinks.php:97
+msgid "被引用"
+msgstr ""
+
+#: includes/class-editor.php:77
+msgid "视图"
+msgstr ""
+
+#: includes/class-rest-controller.php:112 includes/class-rest-views.php:95 includes/class-admin.php:508 includes/class-views.php:289 includes/class-views.php:357 includes/class-views.php:376
+msgid "视图不存在。"
+msgstr ""
+
+#: includes/class-views.php:297
+msgid "视图名称不能为空。"
+msgstr ""
+
+#: includes/class-templates.php:138
+msgid "视频"
+msgstr ""
+
+#: includes/class-properties.php:1175
+msgid "计算错误"
+msgstr ""
+
+#: includes/class-templates.php:368 includes/class-templates.php:368 includes/class-templates.php:435 includes/class-templates.php:435
+msgid "议程"
+msgstr ""
+
+#: includes/class-admin.php:48 includes/class-admin.php:48
+msgid "设置"
+msgstr ""
+
+#: includes/class-templates.php:115
+msgid "设计"
+msgstr ""
+
+#: includes/class-templates.php:188
+msgid "评分"
+msgstr ""
+
+#: includes/class-blocks.php:117
+msgid "说明"
+msgstr ""
+
+#: includes/class-rest-controller.php:45 includes/class-rest-controller.php:72 includes/class-rest-schema.php:54 includes/class-rest-files.php:46
+msgid "请先登录。"
+msgstr ""
+
+#: includes/class-frontend.php:1127 includes/class-frontend.php:1127
+msgid "请先登录后再填写。"
+msgstr ""
+
+#: includes/class-ai.php:47
+msgid "请提供要处理的内容。"
+msgstr ""
+
+#: includes/class-frontend.php:1191 includes/class-frontend.php:1191
+msgid "请选择"
+msgstr ""
+
+#: includes/class-rest-tools.php:437
+msgid "请选择目标数据库。"
+msgstr ""
+
+#: includes/class-rest-files.php:71
+msgid "请选择要上传的文件。"
+msgstr ""
+
+#: includes/class-rest-tools.php:432
+msgid "请选择要导入的文件。"
+msgstr ""
+
+#: includes/class-templates.php:57
+msgid "读书库：状态、评分、标签、读完日期。配合画廊视图做封面墙（附录 G4）。"
+msgstr ""
+
+#: includes/class-templates.php:56
+msgid "读书清单"
+msgstr ""
+
+#: includes/class-templates.php:194
+msgid "读完日期"
+msgstr ""
+
+#: includes/class-templates.php:98 includes/class-templates.php:169 includes/class-templates.php:208
+msgid "负责人"
+msgstr ""
+
+#: includes/class-templates.php:164
+msgid "跟进"
+msgstr ""
+
+#: includes/class-admin.php:340 includes/class-admin.php:340
+msgid "转为公开"
+msgstr ""
+
+#: includes/class-admin.php:340 includes/class-admin.php:340
+msgid "转为私密"
+msgstr ""
+
+#: includes/class-editor.php:171
+msgid "输入标题，回车创建草稿"
+msgstr ""
+
+#: includes/class-templates.php:117
+msgid "运营"
+msgstr ""
+
+#: includes/class-frontend.php:85 includes/class-frontend.php:691 includes/class-frontend.php:691 includes/class-frontend.php:741 includes/class-frontend.php:741
+msgid "还没有内容。创建第一条，或从 CSV 导入。"
+msgstr ""
+
+#: includes/class-editor.php:184
+msgid "还没有属性"
+msgstr ""
+
+#: includes/class-post-types.php:41
+msgid "还没有数据库。创建一个，用来管理项目、任务或客户。"
+msgstr ""
+
+#: includes/class-taxonomies.php:63
+msgid "还没有标签。"
+msgstr ""
+
+#: includes/class-frontend.php:218
+msgid "还没有视图"
+msgstr ""
+
+#: includes/class-rest-controller.php:119
+msgid "这个数据库还没有视图。"
+msgstr ""
+
+#: includes/class-frontend.php:218
+msgid "这个数据库还没有配置视图。"
+msgstr ""
+
+#: includes/class-exporter.php:370
+msgid "这个链接已失效，请重新导出。"
+msgstr ""
+
+#: includes/class-templates.php:110
+msgid "进度"
+msgstr ""
+
+#: includes/class-properties.php:420 includes/class-templates.php:89
+msgid "进行中"
+msgstr ""
+
+#: includes/class-blocks.php:25 includes/class-blocks.php:25
+msgid "选择一个数据库，或新建一个。"
+msgstr ""
+
+#: includes/class-editor.php:74 includes/class-editor.php:176
+msgid "选择数据库"
+msgstr ""
+
+#: includes/class-templates.php:145
+msgid "选题"
+msgstr ""
+
+#: includes/class-admin.php:47 includes/class-admin.php:47
+msgid "通知"
+msgstr ""
+
+#: includes/class-properties.php:33 includes/class-templates.php:172
+msgid "邮箱"
+msgstr ""
+
+#: includes/class-templates.php:401 includes/class-templates.php:401 includes/class-templates.php:466 includes/class-templates.php:466
+msgid "里程碑"
+msgstr ""
+
+#: includes/class-properties.php:32
+msgid "链接"
+msgstr ""
+
+#: includes/class-frontend.php:204
+msgid "链接的数据库已被删除或归档。"
+msgstr ""
+
+#: includes/class-templates.php:161
+msgid "阶段"
+msgstr ""
+
+#: includes/class-templates.php:127
+msgid "阻塞"
+msgstr ""
+
+#: includes/class-blocks.php:299 includes/class-blocks.php:299
+msgid "面包屑"
+msgstr ""
+
+#: includes/class-editor.php:164
+msgid "页面设置"
+msgstr ""
+
+#: includes/class-install.php:224
+msgid "项目库"
+msgstr ""
+
+#: includes/class-templates.php:29
+msgid "项目库：状态、负责人、起止日期、优先级、进度。适合跟踪项目推进。"
+msgstr ""
+
+#: includes/class-editor.php:107 includes/class-templates.php:395
+msgid "项目简报"
+msgstr ""
+
+#: includes/class-templates.php:28
+msgid "项目管理"
+msgstr ""
+
+#: includes/class-admin.php:641
+msgid "预览完成：可导入 %1$d 条，有问题 %2$d 条（未写入）。"
+msgstr ""
+
+#: includes/class-templates.php:388 includes/class-templates.php:388 includes/class-templates.php:454 includes/class-templates.php:454
+msgid "风险与求助"
+msgstr ""
+
+#: includes/class-blocks.php:249 includes/class-admin.php:44 includes/class-admin.php:44
+msgid "首页"
+msgstr ""
+
+#: includes/class-templates.php:105
+msgid "高"
+msgstr ""
+
+#: includes/class-editor.php:78
+msgid "高度"
+msgstr ""
+
+#: includes/class-editor.php:96
+msgid "默认展开"
+msgstr ""

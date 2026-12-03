@@ -1,0 +1,1571 @@
+/**
+ * Notion WP 前端样式（文档 §10.3 / §T）。
+ *
+ * 规则：全部类名 nwp- 前缀（CSS 隔离 F-0953）；CSS 变量 + 暗色模式（F-0912）；
+ * 782px 断点移动端卡片化（F-0910）；触控目标 ≥ 44px（F-0911）。
+ */
+
+:root {
+	--nwp-bg: #ffffff;
+	--nwp-bg-alt: #f7f7f8;
+	--nwp-text: #1f2328;
+	--nwp-text-light: #6b7280;
+	--nwp-border: #e5e7eb;
+	--nwp-primary: #2563eb;
+	--nwp-primary-dark: #1d4ed8;
+	--nwp-danger: #dc2626;
+	--nwp-radius: 8px;
+	--nwp-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+	--nwp-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+	--nwp-row-h: 48px;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root .nwp-database,
+	:root .nwp-toc,
+	:root .nwp-callout,
+	:root .nwp-single-properties,
+	:root .nwp-backlinks,
+	:root .nwp-template-button-wrap {
+		--nwp-bg: #1c1f26;
+		--nwp-bg-alt: #242832;
+		--nwp-text: #e6e8ee;
+		--nwp-text-light: #9aa3b2;
+		--nwp-border: #333846;
+		--nwp-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+	}
+}
+
+.nwp-database,
+.nwp-toc,
+.nwp-callout,
+.nwp-breadcrumb,
+.nwp-single-properties,
+.nwp-backlinks,
+.nwp-template-button-wrap,
+.nwp-todo,
+.nwp-page-link,
+.nwp-placeholder,
+.nwp-modal-overlay,
+.nwp-toast-region {
+	font-family: var(--nwp-font);
+	color: var(--nwp-text);
+	box-sizing: border-box;
+}
+
+.nwp-database *,
+.nwp-modal *,
+.nwp-toast * {
+	box-sizing: border-box;
+}
+
+.nwp-database {
+	background: var(--nwp-bg);
+	border: 1px solid var(--nwp-border);
+	border-radius: var(--nwp-radius);
+	padding: 20px;
+	margin: 1.5em 0;
+	overflow: hidden;
+}
+
+.nwp-db-header {
+	margin-bottom: 12px;
+}
+
+.nwp-db-title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 20px;
+	font-weight: 700;
+	margin: 0;
+}
+
+.nwp-db-description {
+	color: var(--nwp-text-light);
+	margin: 4px 0 0;
+	font-size: 13px;
+}
+
+/* ---------- 工具栏（§7.4） ---------- */
+
+.nwp-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+
+.nwp-view-tabs {
+	display: flex;
+	gap: 2px;
+	overflow-x: auto;
+	max-width: 100%;
+	-webkit-overflow-scrolling: touch;
+}
+
+.nwp-view-tab {
+	white-space: nowrap;
+	padding: 6px 12px;
+	border-radius: 6px;
+	color: var(--nwp-text-light);
+	text-decoration: none;
+	font-size: 14px;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+}
+
+.nwp-view-tab:hover {
+	background: var(--nwp-bg-alt);
+	color: var(--nwp-text);
+}
+
+.nwp-view-tab.is-active {
+	background: var(--nwp-bg-alt);
+	color: var(--nwp-text);
+	font-weight: 600;
+}
+
+.nwp-view-filtered {
+	color: var(--nwp-primary);
+	font-size: 10px;
+}
+
+.nwp-toolbar-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.nwp-search {
+	border: 1px solid var(--nwp-border);
+	border-radius: 6px;
+	padding: 6px 10px;
+	font-size: 13px;
+	background: var(--nwp-bg);
+	color: var(--nwp-text);
+	min-width: 160px;
+}
+
+.nwp-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-height: 36px;
+	padding: 6px 14px;
+	border-radius: 6px;
+	border: 1px solid transparent;
+	font-size: 14px;
+	cursor: pointer;
+	text-decoration: none;
+	font-family: inherit;
+}
+
+.nwp-btn-primary {
+	background: var(--nwp-primary);
+	color: #fff;
+}
+
+.nwp-btn-primary:hover {
+	background: var(--nwp-primary-dark);
+}
+
+.nwp-btn-ghost {
+	background: transparent;
+	border-color: var(--nwp-border);
+	color: var(--nwp-text);
+}
+
+.nwp-btn-ghost:hover {
+	background: var(--nwp-bg-alt);
+}
+
+.nwp-filter-count {
+	background: var(--nwp-primary);
+	color: #fff;
+	border-radius: 10px;
+	font-size: 11px;
+	padding: 0 6px;
+	margin-left: 4px;
+}
+
+/* ---------- 筛选面板（§7.4） ---------- */
+
+.nwp-filter-panel {
+	background: var(--nwp-bg-alt);
+	border: 1px solid var(--nwp-border);
+	border-radius: var(--nwp-radius);
+	padding: 12px;
+	margin-bottom: 12px;
+}
+
+.nwp-filter-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 8px;
+	align-items: center;
+}
+
+.nwp-filter-row select,
+.nwp-filter-row input {
+	border: 1px solid var(--nwp-border);
+	border-radius: 6px;
+	padding: 6px 8px;
+	background: var(--nwp-bg);
+	color: var(--nwp-text);
+	font-size: 13px;
+}
+
+.nwp-filter-actions {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.nwp-filter-remove {
+	padding: 4px 10px;
+}
+
+/* ---------- 表格（§7.2） ---------- */
+
+.nwp-table-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--nwp-border);
+	border-radius: var(--nwp-radius);
+}
+
+.nwp-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+	min-width: 480px;
+}
+
+.nwp-table th,
+.nwp-table td {
+	text-align: left;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--nwp-border);
+	vertical-align: middle;
+	min-width: 80px; /* 列宽最小 80px（F2.1） */
+}
+
+.nwp-table thead th {
+	background: var(--nwp-bg-alt);
+	font-weight: 600;
+	font-size: 13px;
+	color: var(--nwp-text-light);
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	white-space: nowrap;
+}
+
+.nwp-table thead th[role="button"] {
+	cursor: pointer;
+}
+
+.nwp-table thead th[role="button"]:hover {
+	color: var(--nwp-text);
+}
+
+.nwp-table tbody tr:hover {
+	background: var(--nwp-bg-alt);
+}
+
+.nwp-row-compact .nwp-table th,
+.nwp-row-compact .nwp-table td {
+	padding: 4px 10px;
+	--nwp-row-h: 36px;
+}
+
+.nwp-row-relaxed .nwp-table th,
+.nwp-row-relaxed .nwp-table td {
+	padding: 14px 12px;
+}
+
+.nwp-col-title {
+	position: sticky;
+	left: 0;
+	background: var(--nwp-bg);
+	z-index: 1;
+	min-width: 220px;
+	font-weight: 500;
+}
+
+.nwp-row-compact .nwp-table thead .nwp-col-title,
+.nwp-table thead .nwp-col-title {
+	z-index: 3;
+}
+
+.nwp-title-link {
+	color: var(--nwp-text);
+	text-decoration: none;
+	font-weight: 500;
+}
+
+.nwp-title-link:hover {
+	color: var(--nwp-primary);
+}
+
+.nwp-row-icon {
+	margin-right: 4px;
+}
+
+.nwp-cell-editable {
+	cursor: text;
+}
+
+.nwp-cell-editable:hover::after {
+	content: "✎";
+	float: right;
+	color: var(--nwp-text-light);
+	opacity: 0.6;
+}
+
+.nwp-cell-input {
+	width: 100%;
+	border: 1px solid var(--nwp-primary);
+	border-radius: 4px;
+	padding: 4px 6px;
+	font-size: 14px;
+	font-family: inherit;
+	background: var(--nwp-bg);
+	color: var(--nwp-text);
+}
+
+.nwp-td.is-saving {
+	opacity: 0.5;
+}
+
+.nwp-empty-cell {
+	color: var(--nwp-text-light);
+}
+
+.nwp-calc {
+	font-size: 12px;
+	color: var(--nwp-text-light);
+}
+
+/* 标签（状态色板 F-0524） */
+.nwp-tag {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	line-height: 18px;
+	white-space: nowrap;
+}
+
+.nwp-tag-gray { background: rgba(107, 114, 128, 0.15); color: #4b5563; }
+.nwp-tag-blue { background: rgba(59, 130, 246, 0.15); color: #1d4ed8; }
+.nwp-tag-green { background: rgba(34, 197, 94, 0.15); color: #15803d; }
+.nwp-tag-yellow { background: rgba(234, 179, 8, 0.18); color: #a16207; }
+.nwp-tag-red { background: rgba(239, 68, 68, 0.15); color: #b91c1c; }
+.nwp-tag-purple { background: rgba(168, 85, 247, 0.15); color: #7e22ce; }
+.nwp-tag-pink { background: rgba(236, 72, 153, 0.15); color: #be185d; }
+.nwp-tag-orange { background: rgba(249, 115, 22, 0.15); color: #c2410c; }
+.nwp-tag-teal { background: rgba(20, 184, 166, 0.15); color: #0f766e; }
+.nwp-tag-brown { background: rgba(161, 98, 7, 0.15); color: #854d0e; }
+
+@media (prefers-color-scheme: dark) {
+	.nwp-tag-gray { color: #d1d5db; }
+	.nwp-tag-blue { color: #93c5fd; }
+	.nwp-tag-green { color: #86efac; }
+	.nwp-tag-yellow { color: #fde047; }
+	.nwp-tag-red { color: #fca5a5; }
+	.nwp-tag-purple { color: #d8b4fe; }
+	.nwp-tag-pink { color: #f9a8d4; }
+	.nwp-tag-orange { color: #fdba74; }
+	.nwp-tag-teal { color: #5eead4; }
+	.nwp-tag-brown { color: #fcd34d; }
+}
+
+/* 复选框 */
+.nwp-check {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border: 1.5px solid var(--nwp-border);
+	border-radius: 4px;
+	font-size: 12px;
+}
+
+.nwp-is-checked {
+	background: var(--nwp-primary);
+	border-color: var(--nwp-primary);
+	color: #fff;
+}
+
+/* 人员 */
+.nwp-person {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-right: 6px;
+	font-size: 13px;
+}
+
+.nwp-person img {
+	border-radius: 50%;
+	display: block;
+}
+
+/* 空状态（§11.4） */
+.nwp-empty-state .nwp-empty-inner {
+	padding: 40px 20px;
+	text-align: center;
+}
+
+.nwp-empty-title {
+	font-weight: 600;
+	margin: 0 0 4px;
+}
+
+.nwp-empty-message {
+	color: var(--nwp-text-light);
+	margin: 0 0 12px;
+}
+
+/* 分页 */
+.nwp-pagination {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 12px 4px 0;
+	font-size: 13px;
+	color: var(--nwp-text-light);
+}
+
+/* 进度条 */
+.nwp-progress {
+	height: 2px;
+	background: var(--nwp-bg-alt);
+	overflow: hidden;
+	position: relative;
+	margin: -8px 0 8px;
+	border-radius: 2px;
+}
+
+.nwp-progress::after {
+	content: "";
+	position: absolute;
+	left: -40%;
+	width: 40%;
+	height: 100%;
+	background: var(--nwp-primary);
+	animation: nwp-progress 1s infinite linear;
+}
+
+@keyframes nwp-progress {
+	to { left: 100%; }
+}
+
+/* ---------- 看板（F2.2） ---------- */
+
+.nwp-board {
+	display: flex;
+	gap: 12px;
+	overflow-x: auto;
+	padding-bottom: 8px;
+	-webkit-overflow-scrolling: touch;
+}
+
+.nwp-board-column {
+	min-width: 280px; /* 列宽 280px（F2.2） */
+	width: 280px;
+	flex-shrink: 0;
+	background: var(--nwp-bg-alt);
+	border-radius: var(--nwp-radius);
+	padding: 10px;
+}
+
+.nwp-board-column-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 10px;
+}
+
+.nwp-board-count {
+	color: var(--nwp-text-light);
+	font-size: 13px;
+}
+
+.nwp-board-cards {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-height: 60px;
+}
+
+.nwp-board-column.is-drop-target {
+	outline: 2px dashed var(--nwp-primary);
+	outline-offset: -2px;
+}
+
+.nwp-card {
+	background: var(--nwp-bg);
+	border: 1px solid var(--nwp-border);
+	border-radius: 6px;
+	padding: 10px;
+	box-shadow: var(--nwp-shadow);
+	cursor: pointer;
+}
+
+.nwp-card.is-dragging {
+	opacity: 0.5;
+}
+
+.nwp-card-title {
+	margin: 0 0 6px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.nwp-card-title a {
+	color: var(--nwp-text);
+	text-decoration: none;
+}
+
+.nwp-card-title a:hover {
+	color: var(--nwp-primary);
+}
+
+.nwp-card-cover img {
+	width: 100%;
+	aspect-ratio: 16 / 9; /* 封面 16:9（F2.5） */
+	object-fit: cover;
+	border-radius: 4px;
+	display: block;
+	margin-bottom: 8px;
+}
+
+.nwp-card-props {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	font-size: 12px;
+}
+
+.nwp-card-prop {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	color: var(--nwp-text-light);
+}
+
+.nwp-board-add {
+	border: 1px dashed var(--nwp-border);
+	background: transparent;
+	color: var(--nwp-text-light);
+	border-radius: 6px;
+	min-height: 44px;
+	cursor: pointer;
+	width: 100%;
+	margin-top: 6px;
+}
+
+.nwp-board-add:hover {
+	border-color: var(--nwp-primary);
+	color: var(--nwp-primary);
+}
+
+/* ---------- 列表（F2.3） ---------- */
+
+.nwp-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.nwp-list-row {
+	border-bottom: 1px solid var(--nwp-border);
+}
+
+.nwp-list-link {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 56px; /* 行高 56px（F2.3） */
+	padding: 8px 6px;
+	text-decoration: none;
+	color: var(--nwp-text);
+}
+
+.nwp-list-link:hover {
+	background: var(--nwp-bg-alt);
+}
+
+.nwp-list-title {
+	font-weight: 500;
+	flex: 1;
+}
+
+.nwp-list-props {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+/* ---------- 画廊（F2.5） ---------- */
+
+.nwp-gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); /* 卡片最小 220px */
+	gap: 14px;
+}
+
+/* ---------- 日历（F2.4） ---------- */
+
+.nwp-calendar-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.nwp-calendar-title {
+	font-weight: 600;
+	flex: 1;
+	text-align: center;
+}
+
+.nwp-calendar-grid {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 2px;
+	border: 1px solid var(--nwp-border);
+	border-radius: var(--nwp-radius);
+	overflow: hidden;
+}
+
+.nwp-calendar-weekday {
+	background: var(--nwp-bg-alt);
+	text-align: center;
+	font-size: 12px;
+	color: var(--nwp-text-light);
+	padding: 6px 0;
+	font-weight: 600;
+}
+
+.nwp-calendar-day {
+	min-height: 88px;
+	padding: 4px;
+	border-top: 1px solid var(--nwp-border);
+	font-size: 12px;
+	background: var(--nwp-bg);
+}
+
+.nwp-calendar-day.nwp-out-month {
+	background: var(--nwp-bg-alt);
+	opacity: 0.55; /* 非本月淡化（F-0371） */
+}
+
+.nwp-calendar-day.nwp-today {
+	background: rgba(37, 99, 235, 0.06);
+}
+
+.nwp-calendar-date {
+	font-weight: 600;
+	display: block;
+	margin-bottom: 2px;
+	color: var(--nwp-text-light);
+}
+
+.nwp-calendar-day.nwp-today .nwp-calendar-date {
+	color: var(--nwp-primary);
+}
+
+.nwp-calendar-day.nwp-today .nwp-calendar-date::after {
+	content: "";
+	display: inline-block;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--nwp-primary);
+	margin-left: 4px;
+	vertical-align: middle;
+}
+
+.nwp-calendar-event {
+	display: block;
+	background: rgba(37, 99, 235, 0.1);
+	color: var(--nwp-primary-dark);
+	border-radius: 4px;
+	padding: 1px 5px;
+	margin-bottom: 2px;
+	text-decoration: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.nwp-calendar-more {
+	color: var(--nwp-text-light);
+}
+
+@media (prefers-color-scheme: dark) {
+	.nwp-calendar-event { color: #93c5fd; }
+}
+
+/* ---------- 时间轴 ---------- */
+
+.nwp-timeline-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--nwp-border);
+	border-radius: var(--nwp-radius);
+}
+
+.nwp-timeline {
+	min-width: 640px;
+	position: relative;
+}
+
+.nwp-timeline-months {
+	display: flex;
+	border-bottom: 1px solid var(--nwp-border);
+}
+
+.nwp-timeline-months span {
+	flex: 1;
+	text-align: center;
+	font-size: 12px;
+	color: var(--nwp-text-light);
+	padding: 6px 0;
+	border-left: 1px solid var(--nwp-border);
+}
+
+.nwp-timeline-row {
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+	border-bottom: 1px solid var(--nwp-border);
+	position: relative;
+}
+
+.nwp-timeline-label {
+	width: 200px;
+	flex-shrink: 0;
+	font-size: 13px;
+	padding: 0 10px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	border-right: 1px solid var(--nwp-border);
+}
+
+.nwp-timeline-label a {
+	color: var(--nwp-text);
+	text-decoration: none;
+}
+
+.nwp-timeline-track {
+	flex: 1;
+	height: 100%;
+	position: relative;
+}
+
+.nwp-timeline-bar {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	height: 10px;
+	min-width: 6px;
+	border-radius: 999px;
+	background: var(--nwp-primary);
+}
+
+.nwp-timeline-today {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background: var(--nwp-danger);
+	z-index: 2;
+}
+
+/* ---------- 图表 ---------- */
+
+.nwp-chart-donut {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	flex-wrap: wrap;
+}
+
+.nwp-chart-donut svg {
+	width: 180px;
+	height: 180px;
+	transform: rotate(-90deg);
+}
+
+.nwp-chart-legend {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	font-size: 13px;
+}
+
+.nwp-chart-legend li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 4px;
+}
+
+.nwp-legend-dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 3px;
+	display: inline-block;
+}
+
+.nwp-chart-bars {
+	display: flex;
+	align-items: flex-end;
+	gap: 12px;
+	min-height: 220px;
+	padding: 10px 0 0;
+}
+
+.nwp-chart-bar-item {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-height: 200px;
+	justify-content: flex-end;
+}
+
+.nwp-chart-bar-fill {
+	width: 70%;
+	max-width: 48px;
+	border-radius: 4px 4px 0 0;
+	min-height: 2px;
+}
+
+.nwp-chart-bar-label {
+	font-size: 12px;
+	color: var(--nwp-text-light);
+	word-break: keep-all;
+}
+
+.nwp-chart-bar-value {
+	font-size: 12px;
+	font-weight: 600;
+}
+
+/* ---------- 表单（F2.6） ---------- */
+
+.nwp-form {
+	max-width: 560px;
+}
+
+.nwp-form-field {
+	margin-bottom: 20px; /* 字段间距 20px */
+}
+
+.nwp-form-field label {
+	display: block;
+	font-size: 14px;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+
+.nwp-form-field input[type="text"],
+.nwp-form-field input[type="email"],
+.nwp-form-field input[type="url"],
+.nwp-form-field input[type="tel"],
+.nwp-form-field input[type="date"],
+.nwp-form-field input[type="number"],
+.nwp-form-field select,
+.nwp-form-field textarea {
+	width: 100%;
+	min-height: 40px; /* 输入 40px 高 */
+	border: 1px solid var(--nwp-border);
+	border-radius: 6px;
+	padding: 8px 10px;
+	background: var(--nwp-bg);
+	color: var(--nwp-text);
+	font-size: 14px;
+	font-family: inherit;
+}
+
+.nwp-form-help {
+	font-size: 12px;
+	color: var(--nwp-text-light);
+	margin: 4px 0 0;
+}
+
+.nwp-form-hint {
+	font-size: 12px;
+	color: var(--nwp-text-light);
+}
+
+.nwp-form-checkbox {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: 12px;
+	font-weight: 400;
+}
+
+.nwp-form-submit {
+	width: 100%;
+	min-height: 44px;
+}
+
+.nwp-form-success {
+	background: rgba(34, 197, 94, 0.12);
+	color: #15803d;
+	border-radius: 6px;
+	padding: 10px 14px;
+	margin-bottom: 12px;
+}
+
+.nwp-form-error {
+	background: rgba(239, 68, 68, 0.12);
+	color: #b91c1c;
+	border-radius: 6px;
+	padding: 10px 14px;
+	margin-bottom: 12px;
+}
+
+/* 蜜罐：视觉隐藏但可被机器人填写 */
+.nwp-honeypot {
+	position: absolute !important;
+	left: -9999px !important;
+	height: 1px;
+	width: 1px;
+	overflow: hidden;
+}
+
+/* ---------- 详情页属性与反向链接 ---------- */
+
+.nwp-single-properties {
+	background: var(--nwp-bg-alt);
+	border-radius: var(--nwp-radius);
+	padding: 14px 16px;
+	margin: 0 0 1.5em;
+}
+
+.nwp-single-properties dl {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 8px 20px;
+	margin: 0;
+}
+
+.nwp-prop-row {
+	display: flex;
+	gap: 8px;
+	font-size: 14px;
+}
+
+.nwp-prop-row dt {
+	color: var(--nwp-text-light);
+	flex-shrink: 0;
+}
+
+.nwp-prop-row dd {
+	margin: 0;
+	font-weight: 500;
+}
+
+.nwp-backlinks {
+	margin-top: 2.5em;
+	padding-top: 1.5em;
+	border-top: 1px solid var(--nwp-border);
+}
+
+.nwp-backlinks-title {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.nwp-backlinks ul {
+	list-style: none;
+	padding: 0;
+	margin: 8px 0 0;
+}
+
+.nwp-backlinks li {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 6px 0;
+	font-size: 14px;
+}
+
+.nwp-backlinks time {
+	color: var(--nwp-text-light);
+	font-size: 12px;
+}
+
+/* ---------- 提示块（callout） ---------- */
+
+.nwp-callout {
+	border-radius: var(--nwp-radius);
+	padding: 14px 16px;
+	margin: 1.5em 0;
+	border: 1px solid var(--nwp-border);
+	border-left: 4px solid var(--nwp-border);
+	background: var(--nwp-bg);
+}
+
+.nwp-callout-info { border-left-color: #3b82f6; background: rgba(59, 130, 246, 0.06); }
+.nwp-callout-warning { border-left-color: #eab308; background: rgba(234, 179, 8, 0.08); }
+.nwp-callout-success { border-left-color: #22c55e; background: rgba(34, 197, 94, 0.07); }
+.nwp-callout-danger { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.07); }
+.nwp-callout-neutral { border-left-color: #9ca3af; background: var(--nwp-bg-alt); }
+
+.nwp-callout-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+	margin-bottom: 8px;
+}
+
+.nwp-callout-icon {
+	font-size: 18px;
+}
+
+.nwp-callout-tone-label {
+	font-size: 11px;
+	color: var(--nwp-text-light);
+	border: 1px solid currentColor;
+	border-radius: 4px;
+	padding: 0 6px;
+	font-weight: 400;
+}
+
+.nwp-callout-body > :first-child {
+	margin-top: 0;
+}
+
+.nwp-callout-body > :last-child {
+	margin-bottom: 0;
+}
+
+details.nwp-callout summary {
+	cursor: pointer;
+	list-style: none;
+}
+
+details.nwp-callout summary::-webkit-details-marker {
+	display: none;
+}
+
+details.nwp-callout summary::after {
+	content: "▾";
+	margin-left: auto;
+}
+
+/* ---------- 目录 / 面包屑 ---------- */
+
+.nwp-toc {
+	background: var(--nwp-bg-alt);
+	border-radius: var(--nwp-radius);
+	padding: 16px 20px;
+	margin: 1.5em 0;
+}
+
+.nwp-toc-title {
+	font-weight: 700;
+	margin: 0 0 8px;
+}
+
+.nwp-toc-list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.nwp-toc-item {
+	padding: 3px 0;
+}
+
+.nwp-toc-item a {
+	color: var(--nwp-text);
+	text-decoration: none;
+	font-size: 14px;
+}
+
+.nwp-toc-item a:hover,
+.nwp-toc-item a.is-active {
+	color: var(--nwp-primary);
+}
+
+.nwp-toc-level-3 {
+	padding-left: 18px;
+}
+
+.nwp-toc-level-4 {
+	padding-left: 36px;
+}
+
+.nwp-breadcrumb {
+	font-size: 13px;
+	color: var(--nwp-text-light);
+	margin: 0 0 1em;
+}
+
+.nwp-breadcrumb a {
+	color: var(--nwp-text-light);
+	text-decoration: none;
+}
+
+.nwp-breadcrumb a:hover {
+	color: var(--nwp-primary);
+}
+
+.nwp-crumb-current {
+	color: var(--nwp-text);
+}
+
+/* ---------- 待办 ---------- */
+
+.nwp-todo {
+	margin: 0.5em 0;
+}
+
+.nwp-todo-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	min-height: 32px; /* 触控目标下限（F-0911） */
+}
+
+.nwp-todo-checkbox {
+	width: 18px;
+	height: 18px;
+	accent-color: var(--nwp-primary);
+}
+
+.nwp-todo-text {
+	font-size: 15px;
+}
+
+.nwp-todo.is-checked .nwp-todo-text {
+	text-decoration: line-through;
+	color: var(--nwp-text-light);
+}
+
+.nwp-todo-due {
+	margin-left: auto;
+	font-size: 12px;
+	color: var(--nwp-text-light);
+}
+
+.nwp-todo-overdue {
+	color: var(--nwp-danger);
+}
+
+/* ---------- 页面链接 ---------- */
+
+.nwp-page-link {
+	text-decoration: none;
+}
+
+.nwp-page-link-inline {
+	color: var(--nwp-primary);
+}
+
+.nwp-page-link-inline:hover {
+	text-decoration: underline;
+}
+
+.nwp-page-link-card {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	border: 1px solid var(--nwp-border);
+	border-radius: var(--nwp-radius);
+	padding: 12px 14px;
+	transition: border-color 0.15s ease;
+}
+
+.nwp-page-link-card:hover {
+	border-color: var(--nwp-primary);
+}
+
+.nwp-page-link-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 600;
+	color: var(--nwp-text);
+}
+
+.nwp-page-link-description {
+	font-size: 13px;
+	color: var(--nwp-text-light);
+}
+
+.nwp-page-link-type {
+	font-size: 11px;
+	color: var(--nwp-text-light);
+}
+
+.nwp-link-private,
+.nwp-link-missing {
+	color: var(--nwp-text-light);
+	font-style: italic;
+}
+
+/* ---------- 模板按钮 ---------- */
+
+.nwp-template-button-wrap {
+	text-align: center;
+	margin: 1.5em 0;
+}
+
+.nwp-template-button-hint {
+	font-size: 12px;
+	color: var(--nwp-text-light);
+	margin: 6px 0 0;
+}
+
+/* ---------- 弹窗 / Toast ---------- */
+
+.nwp-modal-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(15, 18, 25, 0.55);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 100000;
+	padding: 20px;
+}
+
+.nwp-modal {
+	background: var(--nwp-bg);
+	border-radius: 12px;
+	padding: 22px;
+	width: 100%;
+	max-width: 420px;
+	box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.nwp-modal-title {
+	margin: 0 0 12px;
+	font-size: 16px;
+}
+
+.nwp-modal-input {
+	width: 100%;
+	border: 1px solid var(--nwp-border);
+	border-radius: 6px;
+	padding: 10px 12px;
+	font-size: 15px;
+	margin-bottom: 14px;
+	background: var(--nwp-bg);
+	color: var(--nwp-text);
+}
+
+.nwp-modal-actions {
+	display: flex;
+	gap: 8px;
+	justify-content: flex-end;
+}
+
+.nwp-toast-region {
+	position: fixed;
+	bottom: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 100001;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-width: min(420px, 90vw);
+}
+
+.nwp-toast {
+	background: #1f2328;
+	color: #fff;
+	border-radius: 8px;
+	padding: 10px 16px;
+	font-size: 14px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	animation: nwp-toast-in 0.2s ease;
+}
+
+.nwp-toast.nwp-toast-alert {
+	background: var(--nwp-danger);
+}
+
+.nwp-toast.is-leaving {
+	opacity: 0;
+	transition: opacity 0.3s;
+}
+
+.nwp-toast-action {
+	background: transparent;
+	border: 1px solid rgba(255, 255, 255, 0.5);
+	color: #fff;
+	border-radius: 5px;
+	padding: 2px 10px;
+	cursor: pointer;
+	font-size: 13px;
+}
+
+@keyframes nwp-toast-in {
+	from { transform: translateY(8px); opacity: 0; }
+	to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- 浮动新建按钮 ---------- */
+
+.nwp-float-create {
+	position: fixed;
+	right: 22px;
+	bottom: 22px;
+	z-index: 9990;
+	width: 52px;
+	height: 52px;
+	border-radius: 50%;
+	border: 0;
+	background: var(--nwp-primary);
+	color: #fff;
+	font-size: 24px;
+	cursor: pointer;
+	box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+}
+
+.nwp-float-create:hover {
+	background: var(--nwp-primary-dark);
+}
+
+.nwp-float-dismiss {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #6b7280;
+	color: #fff;
+	font-size: 12px;
+	line-height: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* ---------- 占位卡 ---------- */
+
+.nwp-placeholder {
+	border: 1px dashed var(--nwp-border);
+	border-radius: var(--nwp-radius);
+	padding: 28px;
+	text-align: center;
+	margin: 1.5em 0;
+}
+
+.nwp-placeholder-title {
+	font-weight: 600;
+	margin: 0 0 4px;
+}
+
+.nwp-placeholder-message {
+	color: var(--nwp-text-light);
+	margin: 0;
+	font-size: 14px;
+}
+
+.nwp-notice {
+	background: var(--nwp-bg-alt);
+	border-radius: var(--nwp-radius);
+	padding: 14px 16px;
+	color: var(--nwp-text-light);
+	font-size: 14px;
+}
+
+/* ---------- 关系 / 文件 / 公式 ---------- */
+
+.nwp-relation {
+	display: inline-block;
+	margin-right: 6px;
+	color: var(--nwp-primary);
+	text-decoration: none;
+	font-size: 13px;
+}
+
+.nwp-relation-private {
+	color: var(--nwp-text-light);
+	font-style: italic;
+}
+
+.nwp-file {
+	display: inline-block;
+	margin-right: 8px;
+	font-size: 13px;
+	color: var(--nwp-primary);
+}
+
+.nwp-formula-error {
+	color: var(--nwp-danger);
+	font-size: 12px;
+	cursor: help;
+}
+
+.nwp-uid {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 12px;
+	background: var(--nwp-bg-alt);
+	padding: 1px 6px;
+	border-radius: 4px;
+}
+
+/* ---------- 移动端（< 782px，§7.6） ---------- */
+
+@media (max-width: 782px) {
+	.nwp-database {
+		padding: 14px;
+	}
+
+	.nwp-toolbar {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.nwp-search {
+		min-width: 0;
+		width: 100%;
+	}
+
+	.nwp-toolbar-actions {
+		justify-content: space-between;
+	}
+
+	.nwp-btn,
+	.nwp-board-add {
+		min-height: 44px; /* 触控目标 ≥ 44px（F-0911 / 附录 C6） */
+	}
+
+	/* 表格转卡片：每行一张卡，显示标题 + 前 3 个关键属性 */
+	.nwp-table {
+		min-width: 0;
+	}
+
+	.nwp-table thead {
+		display: none;
+	}
+
+	.nwp-table,
+	.nwp-table tbody,
+	.nwp-table tr,
+	.nwp-table td {
+		display: block;
+		width: 100%;
+	}
+
+	.nwp-table tr {
+		border: 1px solid var(--nwp-border);
+		border-radius: var(--nwp-radius);
+		margin-bottom: 10px;
+		padding: 8px;
+	}
+
+	.nwp-table td {
+		border: 0;
+		padding: 6px 8px;
+		min-width: 0;
+	}
+
+	.nwp-table td:not(.nwp-col-title)::before {
+		content: attr(data-nwp-cell);
+		display: none; /* 语义由内容自身承担，避免无 label 的英文 key */
+	}
+
+	.nwp-col-title {
+		position: static;
+		min-width: 0;
+		font-weight: 600;
+	}
+
+	/* 筛选面板 → 底部抽屉（§7.6） */
+	.nwp-filter-panel {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		max-height: 80vh;
+		overflow-y: auto;
+		z-index: 9999;
+		border-radius: 16px 16px 0 0;
+		box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.15);
+	}
+
+	.nwp-calendar-day {
+		min-height: 64px;
+	}
+
+	.nwp-board-column {
+		width: 85vw; /* 列宽 85vw（F2.2） */
+		min-width: 85vw;
+	}
+
+	.nwp-list-props {
+		display: none; /* 列表右侧属性隐藏，避免拥挤 */
+	}
+}
+
+/* ---------- 动效（prefers-reduced-motion，§12.1） ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.nwp-progress::after,
+	.nwp-toast {
+		animation: none;
+	}
+
+	.nwp-page-link-card,
+	.nwp-btn,
+	.nwp-float-create {
+		transition: none;
+	}
+}
+
+/* ---------- 打印（F-0057：隐藏交互件，保留正文与表格） ---------- */
+
+@media print {
+	.nwp-toolbar,
+	.nwp-filter-panel,
+	.nwp-pagination,
+	.nwp-float-create,
+	.nwp-toast-region,
+	.nwp-board-add,
+	.nwp-calendar-head button {
+		display: none !important;
+	}
+
+	.nwp-table-wrap,
+	.nwp-board,
+	.nwp-calendar-grid {
+		overflow: visible;
+	}
+
+	.nwp-callout,
+	.nwp-toc,
+	.nwp-database {
+		border: 1px solid #ccc;
+		box-shadow: none;
+	}
+}

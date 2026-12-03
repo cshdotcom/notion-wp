@@ -1,0 +1,14 @@
+{
+	"name": "notion-wp",
+	"version": "1.0.0",
+	"description": "Notion-style databases, properties and multi-views for WordPress content (no-build assets).",
+	"license": "GPL-2.0-or-later",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/cshdotcom/notion-wp.git"
+	},
+	"scripts": {
+		"check:js": "node --check assets/js/blocks.js && node --check assets/js/editor.js && node --check assets/js/frontend.js && node --check assets/js/admin.js"
+	},
+	"notes": "本插件零构建：JS 使用 wp.element 全局 API，无需 npm install / webpack。"
+}

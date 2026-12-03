@@ -1,0 +1,20 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "notion-wp/toc",
+	"title": "目录",
+	"category": "notion-wp",
+	"icon": "list-view",
+	"description": "根据页面标题自动生成带锚点的目录。",
+	"keywords": ["toc", "contents", "目录", "大纲", "索引"],
+	"supports": { "html": false },
+	"attributes": {
+		"maxLevel": { "type": "number", "default": 3 },
+		"collapsible": { "type": "boolean", "default": false },
+		"title": { "type": "string", "default": "" },
+		"sticky": { "type": "boolean", "default": false }
+	},
+	"editorScript": "notion-wp-blocks",
+	"style": "notion-wp-frontend",
+	"render": "file:./render.php"
+}
