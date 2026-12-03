@@ -1,0 +1,8 @@
+# Git 属性
+*.php text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.pot text eol=lf
+*.txt text eol=lf

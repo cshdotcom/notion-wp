@@ -1,0 +1,17 @@
+# 开发依赖
+/node_modules/
+/vendor/
+composer.lock
+
+# 测试产物
+.phpunit.result.cache
+/tmp/
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+
+# 系统
+.DS_Store
+Thumbs.db
