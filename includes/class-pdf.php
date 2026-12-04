@@ -43,6 +43,16 @@ class Notion_WP_PDF {
         /** @var string 等宽 Regular（代码块） */
         const FONT_M = 'MO';
 
+        /**
+         * 繁体中文句柄.
+         */
+        const FONT_TC = 'TC';
+
+        /**
+         * 日文句柄.
+         */
+        const FONT_JP = 'JP';
+
         /** @var array 页面内容流（每页一个 string） */
         protected $pages = array();
 
@@ -616,6 +626,12 @@ class Notion_WP_PDF {
                 if ( $this->page_no < 1 ) {
                         $this->add_page();
                 }
+                // 按脚本选择 CJK 字体：日文假名优先 JP；繁体设置存在时 CJK 用 TC。
+                if ( isset( $this->fonts[ self::FONT_JP ] ) && preg_match( '/[\x{3040}-\x{30FF}]/u', (string) $text ) ) {
+                        $handle = self::FONT_JP;
+                } elseif ( isset( $this->fonts[ self::FONT_TC ] ) && preg_match( '/[\x{4E00}-\x{9FFF}]/u', (string) $text ) ) {
+                        $handle = self::FONT_TC;
+                }
                 $hex = $this->glyph_hex( $text, $handle );
                 $this->pages[ $this->page_no ] .= sprintf(
                         "BT %.2F %.2F %.2F rg /%s %.1F Tf %.2F %.2F Td <%s> Tj ET\n",
@@ -1054,6 +1070,15 @@ class Notion_WP_PDF {
                 $pdf->load_font( self::FONT_R, Notion_WP_Plugin::get_setting( 'pdf_font_regular', NOTION_WP_DIR . 'assets/fonts/NotoSansSC-Regular.ttf' ) );
                 $pdf->load_font( self::FONT_B, Notion_WP_Plugin::get_setting( 'pdf_font_bold', NOTION_WP_DIR . 'assets/fonts/NotoSansSC-Bold.ttf' ) );
                 $pdf->load_font( self::FONT_M, NOTION_WP_DIR . 'assets/fonts/SarasaMonoSC-Regular.ttf' ); // 代码块（缺失可回退）。
+                // 可选 CJK 字体：繁体/日文（仅在设置里指定路径时加载，不影响普通导出）。
+                $tc = (string) Notion_WP_Plugin::get_setting( 'pdf_font_tc', '' );
+                $jp = (string) Notion_WP_Plugin::get_setting( 'pdf_font_jp', '' );
+                if ( '' !== $tc && file_exists( $tc ) ) {
+                        $pdf->load_font( self::FONT_TC, $tc );
+                }
+                if ( '' !== $jp && file_exists( $jp ) ) {
+                        $pdf->load_font( self::FONT_JP, $jp );
+                }
                 return $pdf;
         }
 
