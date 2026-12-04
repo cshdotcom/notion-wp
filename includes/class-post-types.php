@@ -304,6 +304,9 @@ class Notion_WP_Post_Types {
         /**
          * 删除数据库（F-0293：删配置不删数据 / 移入回收站 / 彻底删除）。
          *
+         * 2.1：进入回收站前先把视图/属性/成员等配置快照进 post meta，
+         * 恢复时完整还原（旧版删库时直接清掉视图行，恢复后视图全丢）。
+         *
          * @param int    $database_id 容器页 ID。
          * @param string $mode        config|trash|purge。
          * @return true|WP_Error
@@ -317,9 +320,18 @@ class Notion_WP_Post_Types {
                         return new WP_Error( 'nwp_not_found', __( '数据库不存在或已删除。', 'notion-wp' ), array( 'status' => 404 ) );
                 }
 
-                // 删除视图与关系/索引数据。
-                $views_table = Notion_WP_Install::table( 'nwp_views' );
-                $wpdb->delete( $views_table, array( 'database_id' => $database_id ), array( '%d' ) );
+                if ( 'purge' === $mode ) {
+                        // 彻底删除：清理视图与索引数据。
+                        $views_table = Notion_WP_Install::table( 'nwp_views' );
+                        $wpdb->delete( $views_table, array( 'database_id' => $database_id ), array( '%d' ) );
+                        wp_cache_delete( 'nwp_views_' . $database_id, 'notion-wp' ); // 2.1：视图缓存失效。
+                } else {
+                        // 进回收站：先快照全部视图行，再从表里移除（恢复时还原）。
+                        self::snapshot_for_trash( $database_id );
+                        $views_table = Notion_WP_Install::table( 'nwp_views' );
+                        $wpdb->delete( $views_table, array( 'database_id' => $database_id ), array( '%d' ) );
+                        wp_cache_delete( 'nwp_views_' . $database_id, 'notion-wp' ); // 2.1：视图缓存失效。
+                }
 
                 if ( 'config' === $mode ) {
                         wp_trash_post( $database_id ); // 仅删配置，行保留。
@@ -368,6 +380,7 @@ class Notion_WP_Post_Types {
                                 update_option( NOTION_WP_CPT_OPTION, $option, false );
                                 flush_rewrite_rules( false );
                         }
+                        delete_post_meta( $database_id, '_nwp_trash_snapshot' );
                         wp_delete_post( $database_id, true );
                 } else {
                         wp_trash_post( $database_id );
@@ -380,6 +393,80 @@ class Notion_WP_Post_Types {
                  * @param string $mode 模式。
                  */
                 do_action( 'nwp_database_deleted', $database_id, $mode );
+
+                return true;
+        }
+
+        /**
+         * 进回收站前快照数据库配置（2.1：视图 / 属性 / 成员 / 图标）。
+         *
+         * @param int $database_id 容器页 ID。
+         */
+        protected static function snapshot_for_trash( $database_id ) {
+                global $wpdb;
+                $views_table = Notion_WP_Install::table( 'nwp_views' );
+                $views       = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$views_table} WHERE database_id = %d", $database_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                $snapshot    = array(
+                        'trashed_at' => time(),
+                        'post_type'  => self::database_post_type( $database_id ),
+                        'views'      => is_array( $views ) ? $views : array(),
+                );
+                update_post_meta( $database_id, '_nwp_trash_snapshot', wp_slash( wp_json_encode( $snapshot, JSON_UNESCAPED_UNICODE ) ) );
+        }
+
+        /**
+         * 从回收站恢复数据库（2.1：还原快照的视图 + 取消回收站状态）。
+         *
+         * @param int $database_id 容器页 ID。
+         * @return true|WP_Error
+         */
+        public static function restore_database( $database_id ) {
+                global $wpdb;
+
+                $database_id = (int) $database_id;
+                $database    = get_post( $database_id );
+                if ( ! $database || self::DATABASE_CPT !== $database->post_type ) {
+                        return new WP_Error( 'nwp_not_found', __( '数据库不存在或已删除。', 'notion-wp' ), array( 'status' => 404 ) );
+                }
+                if ( 'trash' !== $database->post_status ) {
+                        return new WP_Error( 'nwp_bad_request', __( '这个数据库不在回收站里。', 'notion-wp' ), array( 'status' => 400 ) );
+                }
+
+                // 1. 恢复文章状态。
+                if ( ! wp_untrash_post( $database_id ) ) {
+                        return new WP_Error( 'nwp_restore_failed', __( '恢复失败，请重试。', 'notion-wp' ), array( 'status' => 500 ) );
+                }
+                wp_update_post( array( 'ID' => $database_id, 'post_status' => 'publish' ) );
+
+                // 2. 还原视图（快照存在时；config 在快照里是 JSON 字符串）。
+                $raw      = get_post_meta( $database_id, '_nwp_trash_snapshot', true );
+                $snapshot = $raw ? json_decode( (string) $raw, true ) : null;
+                if ( is_array( $snapshot ) && ! empty( $snapshot['views'] ) ) {
+                        foreach ( $snapshot['views'] as $view ) {
+                                if ( ! is_array( $view ) || empty( $view['name'] ) || empty( $view['type'] ) ) {
+                                        continue;
+                                }
+                                $config = isset( $view['config'] ) ? json_decode( (string) $view['config'], true ) : array();
+                                Notion_WP_Views::create(
+                                        $database_id,
+                                        array(
+                                                'name'   => (string) $view['name'],
+                                                'type'   => (string) $view['type'],
+                                                'config' => is_array( $config ) ? $config : array(),
+                                        ),
+                                        isset( $view['created_by'] ) ? (int) $view['created_by'] : 0,
+                                        ! empty( $view['is_default'] )
+                                );
+                        }
+                }
+                delete_post_meta( $database_id, '_nwp_trash_snapshot' );
+
+                /**
+                 * 数据库已从回收站恢复。
+                 *
+                 * @param int $database_id 容器页 ID。
+                 */
+                do_action( 'nwp_database_restored', $database_id );
 
                 return true;
         }

@@ -217,8 +217,11 @@ final class Notion_WP_Plugin {
                         'default_open_mode'        => 'full', // peek | full。
                         'cache_ttl'                => 300,    // 对象缓存秒数。
                         'notifications_email'      => 0,      // 通知是否同时发邮件。
-                        'webhook_url'              => '',     // 全局 Webhook。
-                        'webhook_secret'           => '',     // Webhook 签名密钥。
+                        'webhook_url'              => '',     // 旧版单一 Webhook（2.1 自动迁移到 webhooks[0]）。
+                        'webhook_secret'           => '',     // 旧版签名密钥。
+                        'webhooks'                 => array(),// 2.1：多 Webhook 端点 [{label,url,secret,events[],enabled}]。
+                        'webhook_log'              => 1,      // 2.1：常规投递是否记日志（测试投递始终记）。
+                        'live_ws_url'              => '',     // 2.1：WebSocket 实时通道地址（空 = REST 轮询）。
                         'ai_endpoint'              => '',     // OpenAI 兼容端点。
                         'ai_api_key'               => '',     // API Key（仅服务端使用）。
                         'ai_model'                 => '',     // 模型名。

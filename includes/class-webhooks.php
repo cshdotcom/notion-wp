@@ -1,6 +1,9 @@
 <?php
 /**
- * 集成层：Webhook、ICS 日历订阅、缓存/SEO 兼容（文档 F-0889 / F-0897 / §U4）。
+ * 集成层：多 Webhook、ICS 日历订阅、缓存/SEO 兼容（文档 F-0889 / F-0897 / §U4）。
+ *
+ * 2.1 起支持多个 Webhook 端点：每个端点可单独配置标签、地址、签名密钥、
+ * 订阅事件与启用状态；旧版单一 webhook_url 设置自动迁移为第一个端点。
  *
  * @package Notion_WP
  */
@@ -8,6 +11,88 @@
 defined( 'ABSPATH' ) || exit;
 
 class Notion_WP_Webhooks {
+
+        /**
+         * 可订阅的事件类型。
+         *
+         * @return array<string, string>
+         */
+        public static function events() {
+                return array(
+                        'entry.create'            => __( '新建行', 'notion-wp' ),
+                        'entry.update'            => __( '更新行', 'notion-wp' ),
+                        'entry.trashed'           => __( '行进入回收站', 'notion-wp' ),
+                        'entry.deleted_permanently' => __( '行被永久删除', 'notion-wp' ),
+                );
+        }
+
+        /**
+         * 全部端点（多 Webhook，2.1）。
+         *
+         * 结构：[{label, url, secret, events[], enabled}]；events 为空 = 订阅全部。
+         * 旧版 webhook_url 自动迁移为第一个端点（读取时迁移，不写库）。
+         *
+         * @return array[]
+         */
+        public static function endpoints() {
+                $endpoints = Notion_WP_Plugin::get_setting( 'webhooks', array() );
+                if ( is_array( $endpoints ) && ! empty( $endpoints ) ) {
+                        return array_values( array_filter( $endpoints, static function ( $e ) {
+                                return is_array( $e ) && ! empty( $e['url'] ) && preg_match( '#^https?://#i', (string) $e['url'] );
+                        } ) );
+                }
+
+                // 旧版单一 Webhook → 迁移为第一个端点。
+                $legacy_url    = (string) Notion_WP_Plugin::get_setting( 'webhook_url' );
+                $legacy_secret = (string) Notion_WP_Plugin::get_setting( 'webhook_secret' );
+                if ( '' === $legacy_url || ! preg_match( '#^https?://#i', $legacy_url ) ) {
+                        return array();
+                }
+                return array(
+                        array(
+                                'label'   => '',
+                                'url'     => $legacy_url,
+                                'secret'  => $legacy_secret,
+                                'events'  => array(),
+                                'enabled' => true,
+                        ),
+                );
+        }
+
+        /**
+         * 保存端点列表（后台处理器调用）。
+         *
+         * @param array[] $endpoints 结构同 endpoints()。
+         */
+        public static function set_endpoints( $endpoints ) {
+                $clean = array();
+                $seen  = array();
+                foreach ( (array) $endpoints as $endpoint ) {
+                        if ( ! is_array( $endpoint ) ) {
+                                continue;
+                        }
+                        $url = esc_url_raw( (string) ( isset( $endpoint['url'] ) ? $endpoint['url'] : '' ) );
+                        if ( '' === $url || ! preg_match( '#^https?://#i', $url ) || isset( $seen[ $url ] ) ) {
+                                continue; // 防重复地址（防 SSRF 重复轰炸）。
+                        }
+                        $seen[ $url ]     = true;
+                        $valid_events     = array_keys( self::events() );
+                        // 事件名含点号（entry.create），不能过 sanitize_key；白名单交集本身即清洗。
+                        $subscribed       = array_values( array_filter( array_map( 'strval', (array) ( isset( $endpoint['events'] ) ? $endpoint['events'] : array() ) ) ) );
+                        $clean[] = array(
+                                'label'   => isset( $endpoint['label'] ) ? sanitize_text_field( (string) $endpoint['label'] ) : '',
+                                'url'     => $url,
+                                'secret'  => isset( $endpoint['secret'] ) ? sanitize_text_field( (string) $endpoint['secret'] ) : '',
+                                'events'  => array_values( array_intersect( $valid_events, $subscribed ) ),
+                                'enabled' => ! isset( $endpoint['enabled'] ) || $endpoint['enabled'],
+                        );
+                        if ( count( $clean ) >= 10 ) {
+                                break; // 上限 10 个（防滥用）。
+                        }
+                }
+                Notion_WP_Plugin::update_setting( 'webhooks', $clean );
+                return $clean;
+        }
 
         /**
          * 挂载钩子。
@@ -28,22 +113,29 @@ class Notion_WP_Webhooks {
 
                 // 通知缓存插件：行更新时清页面缓存（F-0957 精神，主流缓存插件监听该钩子）。
                 add_action( 'nwp_entry_updated', array( $this, 'notify_cache_plugins' ), 5, 1 );
+
+                // 投递日志清理（保留 30 天，2.1）。
+                if ( ! wp_next_scheduled( 'nwp_webhook_gc' ) ) {
+                        wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'nwp_webhook_gc' );
+                }
+                add_action( 'nwp_webhook_gc', array( $this, 'gc_events' ) );
         }
 
         /**
-         * 行 Webhook 推送（防 SSRF：仅 http/https，超时 5s）。
+         * 行 Webhook 推送（多端点循环，防 SSRF：仅 http/https，超时 5s）。
          *
          * @param int    $post_id 行。
          * @param string $action  动作。
          */
         public function dispatch_entry_webhook( $post_id, $action = 'update' ) {
-                $url = Notion_WP_Plugin::get_setting( 'webhook_url' );
-                if ( ! $url || ! preg_match( '#^https?://#i', (string) $url ) ) {
+                $event_key = 'entry.' . $action;
+                $endpoints = self::endpoints();
+                if ( empty( $endpoints ) ) {
                         return;
                 }
 
                 $payload = array(
-                        'event'     => 'entry.' . $action,
+                        'event'     => $event_key,
                         'post_id'   => (int) $post_id,
                         'title'     => get_the_title( $post_id ),
                         'url'       => get_permalink( $post_id ),
@@ -51,23 +143,85 @@ class Notion_WP_Webhooks {
                         'timestamp' => time(),
                         'site'      => home_url( '/' ),
                 );
-                $body = wp_json_encode( $payload, JSON_UNESCAPED_UNICODE );
 
-                $secret = (string) Notion_WP_Plugin::get_setting( 'webhook_secret' );
+                foreach ( $endpoints as $endpoint ) {
+                        if ( empty( $endpoint['enabled'] ) ) {
+                                continue;
+                        }
+                        // 事件订阅过滤（空 = 全部）。
+                        if ( ! empty( $endpoint['events'] ) && ! in_array( $event_key, (array) $endpoint['events'], true ) ) {
+                                continue;
+                        }
+                        $this->send( $endpoint, $payload );
+                }
+        }
+
+        /**
+         * 向单个端点投递（签名 + 日志）。
+         *
+         * @param array $endpoint {url, secret, label}。
+         * @param array $payload  事件体。
+         * @param bool  $blocking 是否等待响应（测试事件用 true 以拿到状态码）。
+         * @return int HTTP 状态码（非阻塞时 0）。
+         */
+        public function send( $endpoint, $payload, $blocking = false ) {
+                $body    = wp_json_encode( $payload, JSON_UNESCAPED_UNICODE );
                 $headers = array( 'Content-Type' => 'application/json' );
-                if ( '' !== $secret ) {
-                        $headers['X-NWP-Signature'] = 'sha256=' . hash_hmac( 'sha256', (string) $body, $secret );
+                if ( ! empty( $endpoint['secret'] ) ) {
+                        $headers['X-NWP-Signature'] = 'sha256=' . hash_hmac( 'sha256', (string) $body, (string) $endpoint['secret'] );
                 }
 
-                wp_remote_post(
-                        $url,
+                $response = wp_remote_post(
+                        (string) $endpoint['url'],
                         array(
-                                'timeout'  => 5,
+                                'timeout'  => $blocking ? 8 : 5,
                                 'headers'  => $headers,
                                 'body'     => $body,
-                                'blocking' => false, // 不阻塞请求（F-0889 重试交给接收方）。
+                                'blocking' => $blocking, // 常规投递不阻塞（F-0889 重试交给接收方）。
                         )
                 );
+                $code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+
+                // 投递日志：测试事件始终记；常规投递受全局开关控制（2.1）。
+                if ( $blocking || (bool) Notion_WP_Plugin::get_setting( 'webhook_log', 1 ) ) {
+                        self::log_delivery(
+                                isset( $payload['event'] ) ? (string) $payload['event'] : 'custom',
+                                (string) $endpoint['url'],
+                                (string) $body,
+                                $code,
+                                $blocking ? ( $code >= 200 && $code < 300 ? 'done' : 'failed' ) : 'dispatched'
+                        );
+                }
+                return $code;
+        }
+
+        /**
+         * 写投递日志。
+         */
+        public static function log_delivery( $event, $url, $body, $code, $status ) {
+                global $wpdb;
+                $wpdb->insert(
+                        Notion_WP_Install::table( 'nwp_webhook_events' ),
+                        array(
+                                'event'         => sanitize_key( (string) $event ),
+                                'target_url'    => esc_url_raw( (string) $url ),
+                                'payload'       => (string) $body,
+                                'response_code' => (int) $code,
+                                'attempts'      => 1,
+                                'status'        => sanitize_key( (string) $status ),
+                                'created_at'    => current_time( 'mysql' ),
+                        ),
+                        array( '%s', '%s', '%s', '%d', '%d', '%s', '%s' )
+                );
+        }
+
+        /**
+         * 投递日志保留 30 天（防表膨胀）。
+         */
+        public function gc_events() {
+                global $wpdb;
+                $table = Notion_WP_Install::table( 'nwp_webhook_events' );
+                $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE created_at < DATE_SUB( %s, INTERVAL 30 DAY )", current_time( 'mysql' ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
 
         /**

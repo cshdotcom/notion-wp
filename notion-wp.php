@@ -3,7 +3,7 @@
  * Plugin Name:       Notion WP — 多维表格与内容结构
  * Plugin URI:        https://github.com/cshdotcom/notion-wp
  * Description:       用 WordPress 自己的内容，做 Notion 式的组织：给文章和页面加属性，用多种视图查看，在编辑器里两下完成链接、建库、建文章。
- * Version:           2.0.0
+ * Version:           2.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            cshdotcom
@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  * 常量（文档 §2 技术约束 / §3 命名规则）
  * ---------------------------------------------------------------------- */
 
-define( 'NOTION_WP_VERSION', '2.0.0' );
+define( 'NOTION_WP_VERSION', '2.1.0' );
 define( 'NOTION_WP_DB_VERSION', '2.0.0' );      // 自定义表结构版本，升级用。
 define( 'NOTION_WP_FILE', __FILE__ );
 define( 'NOTION_WP_DIR', plugin_dir_path( __FILE__ ) );

@@ -184,7 +184,10 @@ $sub_user = get_userdata( $subscriber_id );
 if ( $sub_user && ! in_array( 'subscriber', (array) $sub_user->roles, true ) ) {
         $sub_user->add_role( 'subscriber' );
 }
-assert_true( ! user_can( $subscriber_id, 'nwp_view_entries' ), '订阅者不可查看行（矩阵 H16：需库成员或分享令牌）' );
+// 2.1 矩阵更新：查看类能力对登录用户开放（安全：只读）；写能力仍按原矩阵。
+assert_true( user_can( $subscriber_id, 'nwp_view_entries' ), '订阅者可查看行（2.1：安全的只读能力开放）' );
+assert_true( ! user_can( $subscriber_id, 'nwp_edit_entry' ), '订阅者不可编辑行（写能力不开放）' );
+assert_true( ! user_can( $subscriber_id, 'nwp_manage_views' ), '订阅者不可改站点开关（权限不泄漏）' );
 assert_true( ! user_can( $subscriber_id, 'nwp_create_entry' ), '订阅者不可建行' );
 assert_true( user_can( 1, 'nwp_manage_databases' ), '管理员可管理库' );
 

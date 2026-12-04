@@ -38,23 +38,29 @@ class Notion_WP_Editor {
                         true
                 );
 
+                // 2.1：命令面板依赖（WP 6.4+ 才有 wp-commands 句柄；缺失时不声明，脚本内部自行降级）。
+                $editor_deps = array(
+                        'wp-element',
+                        'wp-plugins',
+                        'wp-editor',
+                        'wp-edit-post',
+                        'wp-components',
+                        'wp-data',
+                        'wp-i18n',
+                        'wp-api-fetch',
+                        'wp-blocks',
+                        'wp-block-editor',
+                        'wp-url',
+                        'wp-hooks',
+                );
+                if ( function_exists( 'wp_script_is' ) && wp_script_is( 'wp-commands', 'registered' ) ) {
+                        $editor_deps[] = 'wp-commands';
+                }
+
                 wp_register_script(
                         'notion-wp-editor',
                         NOTION_WP_URL . 'assets/js/editor.js',
-                        array(
-                                'wp-element',
-                                'wp-plugins',
-                                'wp-editor',
-                                'wp-edit-post',
-                                'wp-components',
-                                'wp-data',
-                                'wp-i18n',
-                                'wp-api-fetch',
-                                'wp-blocks',
-                                'wp-block-editor',
-                                'wp-url',
-                                'wp-hooks',
-                        ),
+                        $editor_deps,
                         NOTION_WP_VERSION,
                         true
                 );

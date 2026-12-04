@@ -203,7 +203,7 @@ assert_true( Notion_WP_Blocks_Extended::insertable( 'quote' ), '开启后 quote 
 
 echo "\n=== 7. 全格式导入 ===\n";
 require_once NOTION_WP_DIR . 'includes/class-importer-all-formats.php';
-$fixture_dir = dirname( __DIR__, 2 ) . '/tests/fixtures/';
+$fixture_dir = NOTION_WP_DIR . 'tests/fixtures/'; // 2.1：插件目录内（测试环境与仓库两种布局都成立）
 $tsv = Notion_WP_Importer_All_Formats::import_any( array( 'tmp_name' => $fixture_dir . 'sample.tsv', 'name' => 'sample.tsv' ), $member_db_id );
 assert_true( ! is_wp_error( $tsv ) && $tsv['ok'] >= 2, 'TSV 导入' );
 $ods = Notion_WP_Importer_All_Formats::import_any( array( 'tmp_name' => $fixture_dir . 'sample.ods', 'name' => 'sample.ods' ), $member_db_id );
@@ -298,8 +298,8 @@ assert_true( is_wp_error( $storage_error ), '对象存储未配置时返回错�
 echo "\n=== 14. 数据目录与文档 ===\n";
 assert_true( file_exists( NOTION_WP_DIR . 'includes/data/feature-catalog.php' ), '功能目录存在' );
 assert_true( file_exists( NOTION_WP_DIR . 'includes/data/block-catalog.php' ), '区块目录存在' );
-assert_true( file_exists( dirname( __DIR__, 2 ) . '/docs/HOOKS.md' ), '钩子文档存在' );
-assert_true( file_exists( dirname( __DIR__, 2 ) . '/docs/UPLOADS.md' ), '上传文档存在' );
-assert_true( file_exists( dirname( __DIR__, 2 ) . '/docs/PERMISSIONS.md' ), '权限文档存在' );
+assert_true( file_exists( NOTION_WP_DIR . 'docs/HOOKS.md' ), '钩子文档存在' );
+assert_true( file_exists( NOTION_WP_DIR . 'docs/UPLOADS.md' ), '上传文档存在' );
+assert_true( file_exists( NOTION_WP_DIR . 'docs/PERMISSIONS.md' ), '权限文档存在' );
 
 echo "\n=== 2.0 新增测试完成 ===\n";

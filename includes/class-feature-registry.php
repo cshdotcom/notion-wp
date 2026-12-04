@@ -172,19 +172,19 @@ class Notion_WP_Feature_Registry {
                         'db.maxRows'     => array( 'default' => 5000, 'cap' => 'manage_options', 'note' => __( '超限提示，不写入', 'notion-wp' ), 'type' => 'int' ),
 
                         /* ---- H 视图（逐视图独立） ---- */
-                        'view.table'     => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '基础视图不建议关', 'notion-wp' ) ),
-                        'view.board'     => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '已有看板回退表格', 'notion-wp' ) ),
-                        'view.list'      => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '回退表格', 'notion-wp' ) ),
-                        'view.calendar'  => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '回退表格，日期字段仍在', 'notion-wp' ) ),
-                        'view.timeline'  => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '回退表格', 'notion-wp' ) ),
-                        'view.gallery'   => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '回退表格', 'notion-wp' ) ),
-                        'view.form'      => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '表单链接失效，提交 404', 'notion-wp' ) ),
-                        'view.chart'     => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '回退表格', 'notion-wp' ) ),
-                        'view.map'       => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '回退表格，位置字段仍在', 'notion-wp' ) ),
-                        'view.switcher'  => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '固定单一视图', 'notion-wp' ) ),
+                        'view.table'     => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '基础视图不建议关', 'notion-wp' ) ),
+                        'view.board'     => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '已有看板回退表格', 'notion-wp' ) ),
+                        'view.list'      => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '回退表格', 'notion-wp' ) ),
+                        'view.calendar'  => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '回退表格，日期字段仍在', 'notion-wp' ) ),
+                        'view.timeline'  => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '回退表格', 'notion-wp' ) ),
+                        'view.gallery'   => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '回退表格', 'notion-wp' ) ),
+                        'view.form'      => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '表单链接失效，提交 404', 'notion-wp' ) ),
+                        'view.chart'     => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '回退表格', 'notion-wp' ) ),
+                        'view.map'       => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '回退表格，位置字段仍在', 'notion-wp' ) ),
+                        'view.switcher'  => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '固定单一视图', 'notion-wp' ) ),
                         'view.perRole'   => array( 'default' => 0, 'cap' => 'nwp_manage_databases', 'note' => __( '所有视图对有权者可见', 'notion-wp' ) ),
-                        'view.dashboard' => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '仪表盘视图回退表格', 'notion-wp' ) ),
-                        'view.gantt'    => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '甘特图回退表格', 'notion-wp' ) ),
+                        'view.dashboard' => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '仪表盘视图回退表格', 'notion-wp' ) ),
+                        'view.gantt'    => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '甘特图回退表格', 'notion-wp' ) ),
 
                         /* ---- I 属性类型（逐类型独立） ---- */
                         'prop.text'      => array( 'default' => 1, 'cap' => 'nwp_edit_database', 'note' => __( '已有值只读', 'notion-wp' ) ),
@@ -207,14 +207,14 @@ class Notion_WP_Feature_Registry {
                         'prop.system'    => array( 'default' => 1, 'cap' => 'nwp_edit_database', 'note' => __( '系统列隐藏', 'notion-wp' ) ),
 
                         /* ---- J 筛选排序分组计算 ---- */
-                        'data.filter'          => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '显示全量数据', 'notion-wp' ) ),
-                        'data.sort'            => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '按创建时间固定排序', 'notion-wp' ) ),
-                        'data.group'           => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '平铺', 'notion-wp' ) ),
-                        'data.calc'            => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '不显示底部统计', 'notion-wp' ) ),
-                        'data.conditional'     => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '统一配色', 'notion-wp' ) ),
-                        'data.quickFilter'     => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '只能进筛选面板', 'notion-wp' ) ),
+                        'data.filter'          => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '显示全量数据', 'notion-wp' ) ),
+                        'data.sort'            => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '按创建时间固定排序', 'notion-wp' ) ),
+                        'data.group'           => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '平铺', 'notion-wp' ) ),
+                        'data.calc'            => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '不显示底部统计', 'notion-wp' ) ),
+                        'data.conditional'     => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '统一配色', 'notion-wp' ) ),
+                        'data.quickFilter'     => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '只能进筛选面板', 'notion-wp' ) ),
                         'data.saveFilterAsView' => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '刷新即丢失筛选', 'notion-wp' ) ),
-                        'data.searchRows'      => array( 'default' => 1, 'cap' => 'nwp_view_database', 'note' => __( '无行搜索', 'notion-wp' ) ),
+                        'data.searchRows'      => array( 'default' => 1, 'cap' => 'nwp_manage_views', 'note' => __( '无行搜索', 'notion-wp' ) ),
 
                         /* ---- K 公式系统 ---- */
                         'formula.enabled' => array( 'default' => 1, 'cap' => 'nwp_edit_database', 'note' => __( '公式列只读', 'notion-wp' ) ),

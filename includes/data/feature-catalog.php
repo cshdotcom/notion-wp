@@ -1025,7 +1025,7 @@ return array (
     array (
       'key' => 'view.table',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '基础视图不建议关',
       'type' => 'bool',
       'locked' => false,
@@ -1034,7 +1034,7 @@ return array (
     array (
       'key' => 'view.board',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '已有看板回退表格',
       'type' => 'bool',
       'locked' => false,
@@ -1043,7 +1043,7 @@ return array (
     array (
       'key' => 'view.list',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '回退表格',
       'type' => 'bool',
       'locked' => false,
@@ -1052,7 +1052,7 @@ return array (
     array (
       'key' => 'view.calendar',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '回退表格，日期字段仍在',
       'type' => 'bool',
       'locked' => false,
@@ -1061,7 +1061,7 @@ return array (
     array (
       'key' => 'view.timeline',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '回退表格',
       'type' => 'bool',
       'locked' => false,
@@ -1070,7 +1070,7 @@ return array (
     array (
       'key' => 'view.gallery',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '回退表格',
       'type' => 'bool',
       'locked' => false,
@@ -1079,7 +1079,7 @@ return array (
     array (
       'key' => 'view.form',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '表单链接失效，提交 404',
       'type' => 'bool',
       'locked' => false,
@@ -1088,7 +1088,7 @@ return array (
     array (
       'key' => 'view.chart',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '回退表格',
       'type' => 'bool',
       'locked' => false,
@@ -1097,7 +1097,7 @@ return array (
     array (
       'key' => 'view.map',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '回退表格，位置字段仍在',
       'type' => 'bool',
       'locked' => false,
@@ -1106,7 +1106,7 @@ return array (
     array (
       'key' => 'view.switcher',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '固定单一视图',
       'type' => 'bool',
       'locked' => false,
@@ -1124,7 +1124,7 @@ return array (
     array (
       'key' => 'view.dashboard',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '仪表盘视图回退表格',
       'type' => 'bool',
       'locked' => false,
@@ -1133,7 +1133,7 @@ return array (
     array (
       'key' => 'view.gantt',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '甘特图回退表格',
       'type' => 'bool',
       'locked' => false,
@@ -1310,7 +1310,7 @@ return array (
     array (
       'key' => 'data.filter',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '显示全量数据',
       'type' => 'bool',
       'locked' => false,
@@ -1319,7 +1319,7 @@ return array (
     array (
       'key' => 'data.sort',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '按创建时间固定排序',
       'type' => 'bool',
       'locked' => false,
@@ -1328,7 +1328,7 @@ return array (
     array (
       'key' => 'data.group',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '平铺',
       'type' => 'bool',
       'locked' => false,
@@ -1337,7 +1337,7 @@ return array (
     array (
       'key' => 'data.calc',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '不显示底部统计',
       'type' => 'bool',
       'locked' => false,
@@ -1346,7 +1346,7 @@ return array (
     array (
       'key' => 'data.conditional',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '统一配色',
       'type' => 'bool',
       'locked' => false,
@@ -1355,7 +1355,7 @@ return array (
     array (
       'key' => 'data.quickFilter',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '只能进筛选面板',
       'type' => 'bool',
       'locked' => false,
@@ -1373,7 +1373,7 @@ return array (
     array (
       'key' => 'data.searchRows',
       'default' => 1,
-      'cap' => 'nwp_view_database',
+      'cap' => 'nwp_manage_views', // 2.1：站点级开关需管理视图权限（普通用户只受影响、不能改）
       'note' => '无行搜索',
       'type' => 'bool',
       'locked' => false,

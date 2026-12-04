@@ -85,6 +85,20 @@ class Notion_WP_Admin {
                                 ),
                         )
                 );
+
+                // 2.1：实时通道（WebSocket 优先，REST 自动降级）——有配置才连接，否则纯轮询。
+                wp_register_script( 'notion-wp-live', NOTION_WP_URL . 'assets/js/live.js', array(), NOTION_WP_VERSION, true );
+                wp_localize_script(
+                        'notion-wp-live',
+                        'NWP_LIVE_CFG',
+                        array(
+                                'wsUrl'        => (string) apply_filters( 'nwp_live_ws_url', Notion_WP_Plugin::get_setting( 'live_ws_url' ) ),
+                                'restUrl'      => esc_url_raw( rest_url( NOTION_WP_REST_NS . '/' ) ),
+                                'nonce'        => wp_create_nonce( 'wp_rest' ),
+                                'pollInterval' => 30,
+                        )
+                );
+                wp_enqueue_script( 'notion-wp-live' );
         }
 
         /* ---------------------------------------------------------------------
@@ -364,6 +378,10 @@ class Notion_WP_Admin {
 
                         <div class="nwp-columns">
                                 <div class="nwp-column-main">
+                                        <h2><?php esc_html_e( '数据', 'notion-wp' ); ?></h2>
+                                        <p class="description"><?php esc_html_e( '直接在这里搜索、筛选、排序与行内编辑，不需要跳转页面；修改即时保存。', 'notion-wp' ); ?></p>
+                                        <div id="nwp-db-table-root" class="nwp-db-table-root" data-nwp-database="<?php echo (int) $database_id; ?>"></div>
+
                                         <h2><?php esc_html_e( '视图', 'notion-wp' ); ?></h2>
                                         <table class="widefat striped">
                                                 <thead><tr><th><?php esc_html_e( '名称', 'notion-wp' ); ?></th><th><?php esc_html_e( '类型', 'notion-wp' ); ?></th><th><?php esc_html_e( '默认', 'notion-wp' ); ?></th><th><?php esc_html_e( '操作', 'notion-wp' ); ?></th></tr></thead>
@@ -607,6 +625,123 @@ class Notion_WP_Admin {
                         </div>
                 </div>
                 <?php
+                self::enqueue_db_table( $database_id, $registry, $views );
+        }
+
+        /**
+         * 数据表格脚本与配置（2.1：后台直接浏览 / 行内编辑）。
+         *
+         * @param int   $database_id 数据库。
+         * @param array $registry    属性注册表（将按当前用户字段权限裁剪）。
+         * @param array $views       视图列表。
+         */
+        public static function enqueue_db_table( $database_id, $registry = null, $views = null ) {
+                $database_id = (int) $database_id;
+                if ( ! $database_id ) {
+                        return;
+                }
+                $registry = null !== $registry ? $registry : Notion_WP_Properties::registry( $database_id );
+                $registry = Notion_WP_Permissions::filter_registry_for_user( $registry ); // 字段级权限裁剪（§9.4）。
+                $views    = null !== $views ? $views : Notion_WP_Views::for_database( $database_id );
+
+                $default_view_id = 0;
+                foreach ( $views as $view ) {
+                        if ( ! empty( $view['is_default'] ) ) {
+                                $default_view_id = (int) $view['id'];
+                                break;
+                        }
+                }
+                if ( ! $default_view_id && ! empty( $views ) ) {
+                        $default_view_id = (int) $views[0]['id'];
+                }
+
+                $js_views = array();
+                foreach ( $views as $view ) {
+                        $js_views[] = array(
+                                'id'   => (int) $view['id'],
+                                'name' => (string) $view['name'],
+                                'type' => (string) $view['type'],
+                        );
+                }
+
+                $js_registry = array();
+                foreach ( $registry as $key => $prop ) {
+                        if ( 'title' === $key ) {
+                                continue;
+                        }
+                        $js_registry[ $key ] = array(
+                                'key'     => $key,
+                                'label'   => isset( $prop['label'] ) ? $prop['label'] : $key,
+                                'type'    => isset( $prop['type'] ) ? $prop['type'] : 'text',
+                                'options' => isset( $prop['options'] ) ? $prop['options'] : array(),
+                        );
+                }
+
+                wp_enqueue_script(
+                        'notion-wp-db-table',
+                        NOTION_WP_URL . 'assets/js/db-table.js',
+                        array( 'wp-api-fetch', 'notion-wp-live' ),
+                        NOTION_WP_VERSION,
+                        true
+                );
+                wp_localize_script(
+                        'notion-wp-db-table',
+                        'NWP_DB_TABLE',
+                        array(
+                                'databaseId'   => $database_id,
+                                'restUrl'      => esc_url_raw( rest_url( NOTION_WP_REST_NS . '/' ) ),
+                                'nonce'        => wp_create_nonce( 'wp_rest' ),
+                                'views'        => $js_views,
+                                'registry'     => $js_registry,
+                                'defaultViewId' => $default_view_id,
+                                'defaultStatus' => 'publish',
+                                'perPage'      => 20,
+                                'maxColumns'   => 6,
+                                'canCreate'    => current_user_can( 'nwp_create_entry' ),
+                                'canDelete'    => current_user_can( 'nwp_delete_entry' ),
+                                'i18n'         => array(
+                                        'search'        => __( '搜索…', 'notion-wp' ),
+                                        'title'         => __( '标题', 'notion-wp' ),
+                                        'status'        => __( '状态', 'notion-wp' ),
+                                        'actions'       => __( '操作', 'notion-wp' ),
+                                        'newEntry'      => __( '新建', 'notion-wp' ),
+                                        'create'        => __( '创建', 'notion-wp' ),
+                                        'cancel'        => __( '取消', 'notion-wp' ),
+                                        'save'          => __( '保存', 'notion-wp' ),
+                                        'all'           => __( '全部', 'notion-wp' ),
+                                        'unset'         => __( '未设置', 'notion-wp' ),
+                                        'clearFilters'  => __( '清除筛选', 'notion-wp' ),
+                                        'loading'       => __( '加载中…', 'notion-wp' ),
+                                        'saved'         => __( '已保存', 'notion-wp' ),
+                                        'created'       => __( '已创建', 'notion-wp' ),
+                                        'deleted'       => __( '已移入回收站', 'notion-wp' ),
+                                        'dataChanged'   => __( '数据刚被他人更新', 'notion-wp' ),
+                                        'refreshNow'    => __( '刷新', 'notion-wp' ),
+                                        'liveHint'      => __( '实时通道：⚡ WebSocket 在线 / ⟳ REST 轮询（自动降级）', 'notion-wp' ),
+                                        'items'         => __( '项', 'notion-wp' ),
+                                        'noResults'     => __( '没有符合条件的内容。清除筛选看看全部。', 'notion-wp' ),
+                                        'empty'         => __( '还没有内容，点右上角「新建」创建第一条。', 'notion-wp' ),
+                                        'titlePlaceholder' => __( '输入标题，回车创建', 'notion-wp' ),
+                                        'clickToEdit'   => __( '点击编辑', 'notion-wp' ),
+                                        'openEditor'    => __( '编辑器', 'notion-wp' ),
+                                        'view'          => __( '查看', 'notion-wp' ),
+                                        'trash'         => __( '回收站', 'notion-wp' ),
+                                        'noPermission'  => __( '无编辑权限', 'notion-wp' ),
+                                        'userIds'       => __( '用户 ID，逗号分隔', 'notion-wp' ),
+                                        'loadFailed'    => __( '加载失败，请重试。', 'notion-wp' ),
+                                        'saveFailed'    => __( '保存失败，已恢复原值。', 'notion-wp' ),
+                                        'createFailed'  => __( '创建失败，请重试。', 'notion-wp' ),
+                                        'deleteFailed'  => __( '删除失败，请重试。', 'notion-wp' ),
+                                        'confirmDelete' => __( '将删除这条内容，可在回收站恢复。', 'notion-wp' ),
+                                        'published'     => __( '已发布', 'notion-wp' ),
+                                        'draft'         => __( '草稿', 'notion-wp' ),
+                                        'pending'       => __( '待审', 'notion-wp' ),
+                                        'private'       => __( '私密', 'notion-wp' ),
+                                        'scheduled'     => __( '定时', 'notion-wp' ),
+                                        'trashed'       => __( '回收站', 'notion-wp' ),
+                                ),
+                        )
+                );
         }
 
         /**
@@ -797,14 +932,14 @@ class Notion_WP_Admin {
                                 if ( 'pdf' === $format ) {
                                         nocache_headers();
                                         header( 'Content-Type: application/pdf' );
-                                        header( 'Content-Disposition: attachment; filename="nwp-' . sanitize_title( get_the_title( $database_id ) ) . '.pdf"' );
+                                        header( 'Content-Disposition: ' . Notion_WP_Files::content_disposition( get_the_title( $database_id ) . '-' . $database_id . '.pdf' ) ); // 2.1：RFC 5987 中文名。
                                         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 二进制。
                                         echo $content;
                                         exit;
                                 }
                                 nocache_headers();
                                 header( 'Content-Type: ' . $mime . '; charset=utf-8' );
-                                header( 'Content-Disposition: attachment; filename="nwp-' . sanitize_title( get_the_title( $database_id ) ) . '.' . $ext . '"' );
+                                header( 'Content-Disposition: ' . Notion_WP_Files::content_disposition( get_the_title( $database_id ) . '-' . $database_id . '.' . $ext ) );
                                 // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 导出内容。
                                 echo $content;
                                 exit;
@@ -1148,7 +1283,10 @@ class Notion_WP_Admin {
                                                 <th scope="row"><?php esc_html_e( '协作', 'notion-wp' ); ?></th>
                                                 <td>
                                                         <label><input type="checkbox" name="settings[presence_enabled]" value="1" <?php checked( ! empty( $settings['presence_enabled'] ) ); ?> /> <?php esc_html_e( '显示"谁正在编辑"（Heartbeat 在线状态）', 'notion-wp' ); ?></label><br />
-                                                        <label><input type="checkbox" name="settings[live_refresh]" value="1" <?php checked( ! empty( $settings['live_refresh'] ) ); ?> /> <?php esc_html_e( '数据被他人更新时提示刷新视图', 'notion-wp' ); ?></label>
+                                                        <label><input type="checkbox" name="settings[live_refresh]" value="1" <?php checked( ! empty( $settings['live_refresh'] ) ); ?> /> <?php esc_html_e( '数据被他人更新时提示刷新视图', 'notion-wp' ); ?></label><br />
+                                                        <label for="nwp-live-ws"><?php esc_html_e( 'WebSocket 实时通道地址', 'notion-wp' ); ?></label>
+                                                        <input type="url" id="nwp-live-ws" name="settings[live_ws_url]" value="<?php echo esc_attr( $settings['live_ws_url'] ); ?>" class="regular-text" placeholder="wss://example.com/nwp-live" />
+                                                        <p class="description"><?php esc_html_e( '可选。配置后实时通道优先走 WebSocket（毫秒级推送）；连接失败会自动降级为 REST 轮询，不影响使用。留空 = 直接使用 REST 轮询。', 'notion-wp' ); ?></p>
                                                 </td>
                                         </tr>
                                 </table>
@@ -1156,15 +1294,11 @@ class Notion_WP_Admin {
                                 <h2><?php esc_html_e( '集成', 'notion-wp' ); ?></h2>
                                 <table class="form-table">
                                         <tr>
-                                                <th><label for="nwp-webhook-url"><?php esc_html_e( 'Webhook 地址', 'notion-wp' ); ?></label></th>
+                                                <th><?php esc_html_e( 'Webhook', 'notion-wp' ); ?></th>
                                                 <td>
-                                                        <input type="url" id="nwp-webhook-url" name="settings[webhook_url]" value="<?php echo esc_attr( $settings['webhook_url'] ); ?>" class="regular-text" />
-                                                        <p class="description"><?php esc_html_e( '内容创建/更新/删除时推送 JSON（带 HMAC 签名头 X-NWP-Signature）。', 'notion-wp' ); ?></p>
+                                                        <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=notion-wp-webhooks' ) ); ?>"><?php esc_html_e( '管理多个 Webhook 端点', 'notion-wp' ); ?></a>
+                                                        <p class="description"><?php esc_html_e( '支持配置多个端点，按端点订阅事件（新建/更新/删除），带 HMAC 签名。', 'notion-wp' ); ?></p>
                                                 </td>
-                                        </tr>
-                                        <tr>
-                                                <th><label for="nwp-webhook-secret"><?php esc_html_e( 'Webhook 密钥', 'notion-wp' ); ?></label></th>
-                                                <td><input type="text" id="nwp-webhook-secret" name="settings[webhook_secret]" value="<?php echo esc_attr( $settings['webhook_secret'] ); ?>" class="regular-text" autocomplete="off" /></td>
                                         </tr>
                                 </table>
 
@@ -1304,8 +1438,8 @@ class Notion_WP_Admin {
                         Notion_WP_Plugin::update_setting( $key, empty( $incoming[ $key ] ) ? 0 : 1 );
                 }
                 Notion_WP_Plugin::update_setting( 'default_open_mode', isset( $incoming['default_open_mode'] ) && 'peek' === $incoming['default_open_mode'] ? 'peek' : 'full' );
-                Notion_WP_Plugin::update_setting( 'webhook_url', isset( $incoming['webhook_url'] ) ? esc_url_raw( $incoming['webhook_url'] ) : '' );
-                Notion_WP_Plugin::update_setting( 'webhook_secret', isset( $incoming['webhook_secret'] ) ? sanitize_text_field( $incoming['webhook_secret'] ) : '' );
+                // 2.1：Webhook 迁移到多端点管理页（admin.php?page=notion-wp-webhooks），设置页不再写旧字段。
+                Notion_WP_Plugin::update_setting( 'live_ws_url', isset( $incoming['live_ws_url'] ) ? esc_url_raw( $incoming['live_ws_url'] ) : '' );
                 Notion_WP_Plugin::update_setting( 'ai_endpoint', isset( $incoming['ai_endpoint'] ) ? esc_url_raw( $incoming['ai_endpoint'] ) : '' );
                 Notion_WP_Plugin::update_setting( 'ai_model', isset( $incoming['ai_model'] ) ? sanitize_text_field( $incoming['ai_model'] ) : '' );
                 if ( ! empty( $incoming['ai_api_key'] ) ) {
@@ -1475,7 +1609,7 @@ class Notion_WP_Admin {
                 $bytes = $pdf->output();
                 nocache_headers();
                 header( 'Content-Type: application/pdf' );
-                header( 'Content-Disposition: attachment; filename="nwp-' . sanitize_title( get_the_title( $post ) ) . '.pdf"' );
+                header( 'Content-Disposition: ' . Notion_WP_Files::content_disposition( get_the_title( $post ) . '.pdf' ) ); // 2.1：RFC 5987 中文名。
                 header( 'Content-Length: ' . strlen( $bytes ) );
                 // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 二进制。
                 echo $bytes;

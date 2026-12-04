@@ -66,7 +66,7 @@ class Notion_WP_Frontend {
                 );
                 if ( ! is_user_logged_in() ) {
                         echo Notion_WP_Collaboration::render_comments_overview( $post->ID ); // 无 JS 访客兜底。
-				}
+                                }
         }
 
         /**
@@ -187,6 +187,25 @@ class Notion_WP_Frontend {
                                         'confirmDelete' => __( '将删除这条内容，可在回收站恢复。', 'notion-wp' ),
                                         'dragHere'      => __( '拖到这里', 'notion-wp' ),
                                 ),
+                        )
+                );
+
+                // 2.1：实时通道（WebSocket 优先，REST 自动降级）。仅在开启数据脉搏时加载。
+                wp_register_script(
+                        'notion-wp-live',
+                        NOTION_WP_URL . 'assets/js/live.js',
+                        array(),
+                        NOTION_WP_VERSION,
+                        true
+                );
+                wp_localize_script(
+                        'notion-wp-live',
+                        'NWP_LIVE_CFG',
+                        array(
+                                'wsUrl'        => (string) apply_filters( 'nwp_live_ws_url', Notion_WP_Plugin::get_setting( 'live_ws_url' ) ),
+                                'restUrl'      => esc_url_raw( rest_url( NOTION_WP_REST_NS . '/' ) ),
+                                'nonce'        => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+                                'pollInterval' => 30,
                         )
                 );
         }
@@ -323,6 +342,10 @@ class Notion_WP_Frontend {
 
                 wp_enqueue_style( 'notion-wp-frontend' );
                 wp_enqueue_script( 'notion-wp-frontend' );
+                // 2.1：实时通道（WebSocket 优先，失败自动降级 REST 轮询）。
+                if ( (bool) Notion_WP_Plugin::get_setting( 'live_refresh', 1 ) && is_user_logged_in() ) {
+                        wp_enqueue_script( 'notion-wp-live' );
+                }
 
                 // 协作：数据脉搏（前端 30s 轮询提示刷新，F-0389 变体）。
                 if ( (bool) Notion_WP_Plugin::get_setting( 'live_refresh', 1 ) ) {

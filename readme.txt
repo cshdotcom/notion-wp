@@ -4,7 +4,7 @@ Tags: database, notion, table, views, kanban, calendar, custom fields, block edi
 Requires at least: 6.4
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,12 +64,26 @@ Notion WP 把「数据库 / 多维表格」带进 WordPress：行即文章，属
 
 == Changelog ==
 
+= 2.1.0 =
+* 修复：分享令牌旧数据 "uses" 未定义键 PHP 警告；插件 notion-wp-quick-create 编辑器报错（useCommand Hook 调用位置 + wp-commands 依赖 + 命令 context 三处叠加）；全站被误标 noindex 的 SEO 隐患。
+* 修复：下载/导出中文文件名乱码（RFC 5987）；删除数据库后视图缓存不失效；视图/数据类功能开关的修改权限收紧到 nwp_manage_views。
+* 新增：数据库详情页后台数据表格——搜索/筛选/排序/分页/行内编辑/行内新建/删除，全部无跳转。
+* 新增：WebSocket 实时通道（设置里配置地址，断线自动降级 REST 轮询）；后台表格与前台视图共用。
+* 新增：多 Webhook 管理（≤10 端点、按端点订阅事件、独立密钥、投递日志）；旧单一地址自动迁移。
+* 新增：分享管理升级（改权限/删除/搜索/筛选；作者可分享可读内容；普通用户只看自己的）。
+* 新增：数据库回收站（视图快照与完整恢复）；内容回收站指向 WordPress 原生回收站。
+* 权限：订阅者/投稿者开放只读查看；作者新增分享与 AI。
+* 测试：集成测试 324 项通过；真实 WP 6.7.1 环境安装实测 + 浏览器视觉验证。
+
 = 1.0.0 =
 * 首个正式版本：M0~M7 全阶段交付。
 * 20+ 属性类型、8 种视图、7 个区块、公式引擎、双向关联与汇总、行级/字段级权限、CSV/Markdown/JSON 导入导出、WP-CLI、Webhook、ICS、通知中心、AI 可选模块。
 * 110 项集成测试全部通过（附录 C 验收用例 + REST 端到端）。
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+修复编辑器 quick-create 报错与全站 noindex 隐患，请尽快更新；数据库后台新增完整数据表格与行内编辑。
 
 = 1.0.0 =
 首个版本。
