@@ -103,6 +103,17 @@ final class Notion_WP_Plugin {
                         'importer'      => new Notion_WP_Importer(),
                         'exporter'      => new Notion_WP_Exporter(),
                         'ai'            => new Notion_WP_AI(),
+                        'collaboration' => new Notion_WP_Collaboration(),
+                        'integration'   => new Notion_WP_WP_Integration(),
+                        'uploads'       => new Notion_WP_Upload_Sessions(),
+                        'members'       => new Notion_WP_Members(),
+                        'share_tokens'  => new Notion_WP_Share_Tokens(),
+                        'page_tools'    => new Notion_WP_Page_Tools(),
+                        'blocks_ext'    => new Notion_WP_Blocks_Extended(),
+                        'admin_pages'   => new Notion_WP_Admin_Pages(),
+                        'queue'         => new Notion_WP_Queue(),
+                        'object_storage'=> new Notion_WP_Object_Storage(),
+                        'user_prefs'   => new Notion_WP_User_Preferences(),
                 );
 
                 foreach ( $this->services as $service ) {
@@ -111,6 +122,13 @@ final class Notion_WP_Plugin {
                         }
                 }
 
+                /**
+                 * 动作：插件初始化完成（所有模块已注册；第三方扩展入口，规格 §5）。
+                 *
+                 * 此时所有服务可用，但尚未进入请求分派（wp_loaded 之前）。
+                 */
+                do_action( 'nwp_loaded', $this );
+
                 // REST 控制器统一在 rest_api_init 挂载。
                 $rest_controllers = array(
                         'entries'   => new Notion_WP_REST_Entries(),
@@ -118,7 +136,11 @@ final class Notion_WP_Plugin {
                         'views'     => new Notion_WP_REST_Views(),
                         'schema'    => new Notion_WP_REST_Schema(),
                         'files'     => new Notion_WP_REST_Files(),
+                        'uploads'   => new Notion_WP_REST_Uploads(),
                         'tools'     => new Notion_WP_REST_Tools(),
+                        'collab'    => new Notion_WP_REST_Collab(),
+                        'members'   => new Notion_WP_REST_Members(),
+                        'pages'     => new Notion_WP_REST_Pages(),
                 );
                 add_action( 'rest_api_init', static function () use ( $rest_controllers ) {
                         foreach ( $rest_controllers as $controller ) {
@@ -202,6 +224,29 @@ final class Notion_WP_Plugin {
                         'ai_model'                 => '',     // 模型名。
                         'safe_mode_css'            => 0,      // 安全模式：禁用插件前端样式。
                         'sample_data_seeded'       => 0,      // 是否已写入示例数据。
+                        'entry_comments'           => 0,      // 条目讨论：使用 WP 原生评论（默认关）。
+                        'presence_enabled'         => 1,      // 在线状态（协作可见性）。
+                        'live_refresh'             => 1,      // 视图数据脉搏提示刷新。
+                        'pdf_font_regular'         => NOTION_WP_DIR . 'assets/fonts/NotoSansSC-Regular.ttf',
+                        'pdf_font_bold'            => NOTION_WP_DIR . 'assets/fonts/NotoSansSC-Bold.ttf',
+                        'pdf_font_serif_regular'  => NOTION_WP_DIR . 'assets/fonts/NotoSerifSC-Regular.ttf',
+                        'pdf_font_serif_bold'     => NOTION_WP_DIR . 'assets/fonts/NotoSerifSC-Bold.ttf',
+                        'pdf_font_tc'             => '',
+                        'pdf_font_jp'             => '',
+                        /* ---- 分片上传（规格第二部分；全部可单独配置/关闭） ---- */
+                        'upload_max_filesize'      => 2048,   // 单文件上限（MB），不能承诺无限大（§10）。
+                        'upload_session_ttl'       => 24,     // 断点续传的分片有效期（小时，§10/§15）。
+                        'upload_chunk_rate'        => 120,    // 每 IP 每分钟分片数（§16）。
+                        'upload_concurrency'       => 3,      // 浏览器并发片数（§10）。
+                        'upload_quota_default'     => 0,      // 站点默认配额（MB，0 = 不限；media.uploadQuota 开启后生效）。
+                        /* ---- 对象存储直传（默认关闭，密钥仅服务端） ---- */
+                        'object_storage_enabled'  => 0,
+                        'object_storage_endpoint' => '',
+                        'object_storage_key'      => '',
+                        'object_storage_secret'   => '',
+                        'object_storage_bucket'   => '',
+                        'object_storage_region'   => 'us-east-1',
+                        'object_storage_prefix'   => 'notion-wp',
                 );
         }
 

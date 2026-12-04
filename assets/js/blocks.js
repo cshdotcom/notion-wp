@@ -30,6 +30,11 @@
         var ExternalLink = wp.components.ExternalLink;
         var apiFetch = wp.apiFetch;
         var ServerSideRender = wp.serverSideRender.ServerSideRender;
+        var TextareaControl = wp.components.TextareaControl;
+        var CheckboxControl = wp.components.CheckboxControl;
+        var registerBlockVariation = wp.blocks.registerBlockVariation;
+        var registerBlockStyle = wp.blocks.registerBlockStyle;
+        var createBlock = wp.blocks.createBlock;
 
         var CFG = window.NWP_BLOCKS || { restUrl: '/wp-json/notion-wp/v1/', i18n: {}, wizardUrl: '#' };
         var T = CFG.i18n || {};
@@ -372,6 +377,33 @@
          * 3. notion-wp/callout（F1.3，InnerBlocks；不嵌套 callout）
          * ----------------------------------------------------------------- */
         registerBlockType( 'notion-wp/callout', {
+                transforms: {
+                        from: [
+                                {
+                                        type: 'block',
+                                        blocks: [ 'core/quote' ],
+                                        transform: function ( attrs, innerBlocks ) {
+                                                return createBlock( 'notion-wp/callout', { tone: 'neutral', icon: '❝', title: window.wp.i18n.__( '引用', 'notion-wp' ) }, innerBlocks );
+                                        }
+                                },
+                                {
+                                        type: 'block',
+                                        blocks: [ 'core/paragraph' ],
+                                        transform: function ( attrs ) {
+                                                return createBlock( 'notion-wp/callout', {}, [ createBlock( 'core/paragraph', { content: attrs.content } ) ] );
+                                        }
+                                }
+                        ],
+                        to: [
+                                {
+                                        type: 'block',
+                                        blocks: [ 'core/quote' ],
+                                        transform: function ( attrs, innerBlocks ) {
+                                                return createBlock( 'core/quote', {}, innerBlocks );
+                                        }
+                                }
+                        ]
+                },
                 apiVersion: 3,
                 title: __( '提示块', 'notion-wp' ),
                 icon: 'format-aside',
@@ -845,4 +877,612 @@
                         return null;
                 }
         } );
+
+/**
+ * Notion WP 2.0 区块扩展：bookmark / whiteboard / math + 变体 + 样式 + 转换。
+ *
+ * 由 scripts/append-blocks.py 生成并入 assets/js/blocks.js 尾部
+ * （IIFE 内、依赖前置声明已就位）。此文件是开发视图，构建即拼接。
+ */
+/* global wp, NWP_BLOCKS */
+
+// ---------------- 书签区块（F-0230） ----------------
+registerBlockType( 'notion-wp/bookmark', {
+	title: T.bookmarkTitle || __( '书签', 'notion-wp' ),
+	description: T.bookmarkDesc || __( '网页书签卡片：自动抓取标题、摘要与预览图。', 'notion-wp' ),
+	icon: el( 'span', { 'aria-hidden': true }, '🔗' ),
+	keywords: [ 'bookmark', 'link', '书签' ],
+	attributes: {
+		url: { type: 'string', default: '' },
+		title: { type: 'string', default: '' },
+		description: { type: 'string', default: '' },
+		image: { type: 'string', default: '' },
+		showImage: { type: 'boolean', default: true },
+		compact: { type: 'boolean', default: false },
+		newTab: { type: 'boolean', default: false }
+	},
+	edit: function ( props ) {
+		var attributes = props.attributes;
+		var setAttributes = props.setAttributes;
+		var blockProps = useBlockProps( { className: 'nwp-block-bookmark' } );
+
+		function fetchMeta() {
+			if ( ! attributes.url ) {
+				return;
+			}
+			apiFetch( { path: 'notion-wp/v1/bookmark-meta?url=' + encodeURIComponent( attributes.url ) } )
+				.then( function ( meta ) {
+					setAttributes( {
+						title: meta.title || '',
+						description: meta.description || '',
+						image: meta.image || ''
+					} );
+				} )
+				.catch( function () {
+					setAttributes( { title: attributes.title || attributes.url } );
+				} );
+		}
+
+		var inspector = el(
+			InspectorControls,
+			{},
+			el(
+				PanelBody,
+				{ title: __( '书签设置', 'notion-wp' ), initialOpen: true },
+				el( TextControl, {
+					label: __( '链接', 'notion-wp' ),
+					type: 'url',
+					value: attributes.url,
+					onChange: function ( value ) {
+						setAttributes( { url: value } );
+					},
+					onBlur: fetchMeta
+				} ),
+				el( Button, {
+					variant: 'secondary',
+					isSmall: true,
+					onClick: fetchMeta
+				}, __( '重新抓取', 'notion-wp' ) ),
+				el( ToggleControl, {
+					label: __( '显示预览图', 'notion-wp' ),
+					checked: attributes.showImage,
+					onChange: function ( value ) {
+						setAttributes( { showImage: value } );
+					}
+				} ),
+				el( ToggleControl, {
+					label: __( '紧凑模式', 'notion-wp' ),
+					checked: attributes.compact,
+					onChange: function ( value ) {
+						setAttributes( { compact: value } );
+					}
+				} ),
+				el( ToggleControl, {
+					label: __( '在新窗口打开', 'notion-wp' ),
+					checked: attributes.newTab,
+					onChange: function ( value ) {
+						setAttributes( { newTab: value } );
+					}
+				} )
+			)
+		);
+
+		var preview = attributes.url ? el(
+			'div',
+			{ className: 'nwp-bookmark' + ( attributes.compact ? ' nwp-bookmark-compact' : '' ) + ( attributes.showImage && attributes.image ? ' has-image' : '' ) },
+			el(
+				'a',
+				{ className: 'nwp-bookmark-link', href: attributes.url, onClick: function ( e ) { e.preventDefault(); } },
+				attributes.showImage && attributes.image ? el( 'span', {
+					className: 'nwp-bookmark-image',
+					style: { backgroundImage: 'url(' + attributes.image + ')' }
+				} ) : null,
+				el(
+					'span',
+					{ className: 'nwp-bookmark-body' },
+					attributes.title ? el( 'span', { className: 'nwp-bookmark-title' }, attributes.title ) : null,
+					attributes.description ? el( 'span', { className: 'nwp-bookmark-description' }, attributes.description ) : null,
+					el( 'span', { className: 'nwp-bookmark-domain' }, attributes.url.replace( /^https?:\/\/(www\.)?/, '' ).split( '/' )[ 0 ] )
+				)
+			)
+		) : el( 'div', { className: 'nwp-block-placeholder' }, T.bookmarkPlaceholder || __( '粘贴一个链接作为书签。', 'notion-wp' ) );
+
+		return el( Fragment, {}, inspector, el( 'div', blockProps, preview ) );
+	},
+	save: function () {
+		return null;
+	}
+} );
+
+// ---------------- 公式区块（KaTeX，F-0088） ----------------
+registerBlockType( 'notion-wp/math', {
+	title: T.mathTitle || __( '公式', 'notion-wp' ),
+	description: T.mathDesc || __( 'LaTeX 数学公式，本地 KaTeX 渲染。', 'notion-wp' ),
+	icon: el( 'span', { 'aria-hidden': true }, '∑' ),
+	keywords: [ 'math', 'latex', 'katex', '公式' ],
+	attributes: {
+		expression: { type: 'string', default: '' },
+		display: { type: 'boolean', default: true },
+		source: { type: 'string', default: '' }
+	},
+	edit: function ( props ) {
+		var attributes = props.attributes;
+		var setAttributes = props.setAttributes;
+		var blockProps = useBlockProps( { className: 'nwp-block-math' } );
+		var ref = wp.element.useRef( null );
+
+		wp.element.useEffect( function () {
+			if ( ref.current && window.katex && attributes.expression ) {
+				try {
+					window.katex.render( attributes.expression, ref.current, {
+						displayMode: attributes.display,
+						throwOnError: false
+					} );
+				} catch ( e ) {
+					ref.current.textContent = attributes.expression;
+				}
+			}
+		}, [ attributes.expression, attributes.display ] );
+
+		var inspector = el(
+			InspectorControls,
+			{},
+			el(
+				PanelBody,
+				{ title: __( '公式设置', 'notion-wp' ), initialOpen: true },
+				el( ToggleControl, {
+					label: __( '独立成行（关闭 = 行内样式）', 'notion-wp' ),
+					checked: attributes.display,
+					onChange: function ( value ) {
+						setAttributes( { display: value } );
+					}
+				} ),
+				el( TextControl, {
+					label: __( '备注（screen reader 可见）', 'notion-wp' ),
+					value: attributes.source,
+					onChange: function ( value ) {
+						setAttributes( { source: value } );
+					}
+				} )
+			)
+		);
+
+		return el(
+			Fragment,
+			{},
+			inspector,
+			el(
+				'div',
+				blockProps,
+				el( TextareaControl, {
+					className: 'nwp-math-input',
+					rows: 2,
+					placeholder: 'E = mc^2',
+					value: attributes.expression,
+					onChange: function ( value ) {
+						setAttributes( { expression: value } );
+					}
+				} ),
+				el( 'div', { className: 'nwp-math-preview', ref: ref } )
+			)
+		);
+	},
+	save: function () {
+		return null;
+	}
+} );
+
+// ---------------- 白板区块（canvas 编辑器 + 服务端 SVG 同构渲染） ----------------
+var WB_COLORS = [ 'yellow', 'blue', 'green', 'pink', 'purple', 'gray' ];
+var WB_PALETTE = {
+	yellow: '#fef3c7', blue: '#dbeafe', green: '#dcfce7',
+	pink: '#fce7f3', purple: '#ede9fe', gray: '#f3f4f6'
+};
+
+registerBlockType( 'notion-wp/whiteboard', {
+	title: T.whiteboardTitle || __( '白板', 'notion-wp' ),
+	description: T.whiteboardDesc || __( '自由画布：便签、图形、手绘、连接线。', 'notion-wp' ),
+	icon: el( 'span', { 'aria-hidden': true }, '🎨' ),
+	keywords: [ 'whiteboard', 'canvas', '白板', '便签' ],
+	attributes: {
+		data: { type: 'string', default: '' },
+		width: { type: 'number', default: 1200 },
+		height: { type: 'number', default: 720 },
+		background: { type: 'string', default: 'grid' }
+	},
+	edit: function ( props ) {
+		var attributes = props.attributes;
+		var setAttributes = props.setAttributes;
+		var blockProps = useBlockProps( { className: 'nwp-block-whiteboard' } );
+
+		var state = wp.element.useState( function () {
+			try {
+				var parsed = JSON.parse( attributes.data || '{}' );
+				return { elements: Array.isArray( parsed.elements ) ? parsed.elements : [] };
+			} catch ( e ) {
+				return { elements: [] };
+			}
+		} );
+		var board = state[ 0 ];
+		var setBoard = state[ 1 ];
+
+		var ui = wp.element.useState( {
+			tool: 'select',
+			color: 'yellow',
+			selected: -1,
+			drawing: null,
+			linkFrom: null,
+			editingText: null
+		} );
+		var uiState = ui[ 0 ];
+		var setUi = ui[ 1 ];
+
+		var history = wp.element.useRef( [ attributes.data || '{"elements":[]}' ] );
+		var svgRef = wp.element.useRef( null );
+
+		function commit( nextElements, skipHistory ) {
+			var payload = JSON.stringify( { elements: nextElements } );
+			setBoard( { elements: nextElements } );
+			setAttributes( { data: payload } );
+			if ( ! skipHistory ) {
+				history.current.push( payload );
+				if ( history.current.length > 50 ) {
+					history.current.shift();
+				}
+			}
+		}
+
+		function undo() {
+			if ( history.current.length < 2 ) {
+				return;
+			}
+			history.current.pop();
+			var prev = history.current[ history.current.length - 1 ];
+			try {
+				setBoard( JSON.parse( prev ) );
+				setAttributes( { data: prev } );
+				setUi( { tool: 'select', color: uiState.color, selected: -1, drawing: null, linkFrom: null, editingText: null } );
+			} catch ( e ) {}
+		}
+
+		function pointFromEvent( event ) {
+			var rect = svgRef.current.getBoundingClientRect();
+			return {
+				x: ( event.clientX - rect.left ) / rect.width * attributes.width,
+				y: ( event.clientY - rect.top ) / rect.height * attributes.height
+			};
+		}
+
+		function autoSide( fromEl, toEl ) {
+			var fx = fromEl.x + ( fromEl.w || 0 ) / 2;
+			var tx = toEl.x + ( toEl.w || 0 ) / 2;
+			return tx >= fx ? [ 'right', 'left' ] : [ 'left', 'right' ];
+		}
+
+		function onPointerDown( event ) {
+			if ( 'pen' === uiState.tool ) {
+				var p = pointFromEvent( event );
+				setUi( Object.assign( {}, uiState, {
+					drawing: { type: 'path', points: [ [ p.x, p.y ] ], stroke: '#374151' }
+				} ) );
+				return;
+			}
+			if ( 'note' === uiState.tool || 'rect' === uiState.tool || 'ellipse' === uiState.tool || 'text' === uiState.tool ) {
+				var pt = pointFromEvent( event );
+				var preset = {
+					note: { w: 180, h: 120, text: '' },
+					rect: { w: 160, h: 100, text: '' },
+					ellipse: { w: 140, h: 100, text: '' },
+					text: { w: 200, h: 40, text: T.whiteboardText || '文字' }
+				}[ uiState.tool ];
+				var el1 = Object.assign( {
+					type: uiState.tool,
+					x: pt.x - preset.w / 2,
+					y: pt.y - preset.h / 2,
+					color: uiState.color
+				}, preset );
+				var next = board.elements.concat( [ el1 ] );
+				commit( next );
+				setUi( Object.assign( {}, uiState, { tool: 'select', selected: next.length - 1, editingText: ( 'note' === uiState.tool || 'text' === uiState.tool ) ? next.length - 1 : null } ) );
+				return;
+			}
+			if ( 'arrow' === uiState.tool ) {
+				// 命中检测：找点中的元素。
+				var pt2 = pointFromEvent( event );
+				var hit = -1;
+				board.elements.forEach( function ( item, i ) {
+					if ( 'arrow' === item.type ) {
+						return;
+					}
+					if ( pt2.x >= item.x && pt2.x <= item.x + ( item.w || 0 ) && pt2.y >= item.y && pt2.y <= item.y + ( item.h || 0 ) ) {
+						hit = i;
+					}
+				} );
+				if ( hit < 0 ) {
+					return;
+				}
+				if ( null === uiState.linkFrom ) {
+					setUi( Object.assign( {}, uiState, { linkFrom: hit } ) );
+				} else if ( hit !== uiState.linkFrom ) {
+					var a = board.elements[ uiState.linkFrom ];
+					var b = board.elements[ hit ];
+					var sides = autoSide( a, b );
+					commit( board.elements.concat( [ {
+						type: 'arrow',
+						from: { id: uiState.linkFrom, side: sides[ 0 ] },
+						to: { id: hit, side: sides[ 1 ] }
+					} ] ) );
+					setUi( Object.assign( {}, uiState, { linkFrom: null, tool: 'select' } ) );
+				}
+				return;
+			}
+			// select：命中元素 → 拖动状态。
+			var pt3 = pointFromEvent( event );
+			var hitEl = -1;
+			board.elements.forEach( function ( item, i ) {
+				if ( 'arrow' === item.type ) {
+					return;
+				}
+				if ( pt3.x >= item.x && pt3.x <= item.x + ( item.w || 0 ) && pt3.y >= item.y && pt3.y <= item.y + ( item.h || 0 ) ) {
+					hitEl = i;
+				}
+			} );
+			setUi( Object.assign( {}, uiState, {
+				selected: hitEl,
+				dragging: hitEl >= 0 ? { index: hitEl, offsetX: pt3.x - board.elements[ hitEl ].x, offsetY: pt3.y - board.elements[ hitEl ].y } : null
+			} ) );
+		}
+
+		function onPointerMove( event ) {
+			if ( uiState.drawing && 'path' === uiState.drawing.type ) {
+				var p = pointFromEvent( event );
+				var pts = uiState.drawing.points.concat( [ [ p.x, p.y ] ] );
+				setUi( Object.assign( {}, uiState, { drawing: { type: 'path', points: pts, stroke: uiState.drawing.stroke } } ) );
+				return;
+			}
+			if ( uiState.dragging ) {
+				var pt = pointFromEvent( event );
+				var next = board.elements.slice();
+				var el0 = Object.assign( {}, next[ uiState.dragging.index ], {
+					x: pt.x - uiState.dragging.offsetX,
+					y: pt.y - uiState.dragging.offsetY
+				} );
+				next[ uiState.dragging.index ] = el0;
+				commit( next, true );
+			}
+		}
+
+		function onPointerUp() {
+			if ( uiState.drawing && uiState.drawing.points && uiState.drawing.points.length > 2 ) {
+				commit( board.elements.concat( [ uiState.drawing ] ) );
+			}
+			if ( uiState.dragging ) {
+				commit( board.elements );
+			}
+			setUi( Object.assign( {}, uiState, { drawing: null, dragging: null } ) );
+		}
+
+		function deleteSelected() {
+			if ( uiState.selected < 0 ) {
+				return;
+			}
+			commit( board.elements.filter( function ( _, i ) {
+				return i !== uiState.selected;
+			} ) );
+			setUi( Object.assign( {}, uiState, { selected: -1, editingText: null } ) );
+		}
+
+		function anchor( element, side ) {
+			var w = element.w || 0;
+			var h = element.h || 0;
+			switch ( side ) {
+				case 'right': return { x: element.x + w, y: element.y + h / 2 };
+				case 'top': return { x: element.x + w / 2, y: element.y };
+				case 'bottom': return { x: element.x + w / 2, y: element.y + h };
+				default: return { x: element.x, y: element.y + h / 2 };
+			}
+		}
+
+		function renderElement( element, i ) {
+			var color = WB_PALETTE[ element.color ] || '#f3f4f6';
+			var isSel = i === uiState.selected;
+			switch ( element.type ) {
+				case 'note':
+					return el(
+						'g',
+						{ key: i },
+						el( 'rect', { x: element.x, y: element.y, width: element.w, height: element.h, rx: 3, fill: color, stroke: isSel ? '#2563eb' : '#d1d5db', strokeWidth: isSel ? 2 : 1 } ),
+						el( 'foreignObject', { x: element.x + 8, y: element.y + 8, width: Math.max( 0, element.w - 16 ), height: Math.max( 0, element.h - 16 ) },
+							el( 'div', { xmlns: 'http://www.w3.org/1999/xhtml', className: 'nwpwb-note-text' }, element.text || '' )
+						)
+					);
+				case 'rect':
+					return el( 'g', { key: i },
+						el( 'rect', { x: element.x, y: element.y, width: element.w, height: element.h, rx: 4, fill: color, fillOpacity: 0.75, stroke: isSel ? '#2563eb' : '#9ca3af', strokeWidth: 1.5 } ),
+						element.text ? el( 'text', { x: element.x + element.w / 2, y: element.y + element.h / 2 + 5, className: 'nwpwb-text', textAnchor: 'middle' }, element.text ) : null
+					);
+				case 'ellipse':
+					return el( 'g', { key: i },
+						el( 'ellipse', { cx: element.x + element.w / 2, cy: element.y + element.h / 2, rx: element.w / 2, ry: element.h / 2, fill: color, fillOpacity: 0.75, stroke: isSel ? '#2563eb' : '#9ca3af', strokeWidth: 1.5 } ),
+						element.text ? el( 'text', { x: element.x + element.w / 2, y: element.y + element.h / 2 + 5, className: 'nwpwb-text', textAnchor: 'middle' }, element.text ) : null
+					);
+				case 'text':
+					return el( 'text', { key: i, x: element.x, y: element.y + 18, className: 'nwpwb-text nwpwb-text-free' }, element.text || '' );
+				case 'path':
+					return el( 'path', { key: i, d: element.points.map( function ( pt, idx ) { return ( 0 === idx ? 'M' : 'L' ) + pt[ 0 ] + ' ' + pt[ 1 ]; } ).join( ' ' ), fill: 'none', stroke: element.stroke || '#374151', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round' } );
+				case 'arrow':
+					var fromEl = board.elements[ element.from.id ];
+					var toEl = board.elements[ element.to.id ];
+					if ( ! fromEl || ! toEl ) {
+						return null;
+					}
+					var a = anchor( fromEl, element.from.side );
+					var b = anchor( toEl, element.to.side );
+					var mx = a.x + ( b.x > a.x ? 24 : -24 );
+					var d = 'M' + a.x + ' ' + a.y + ' L' + mx + ' ' + a.y + ' L' + mx + ' ' + b.y + ' L' + b.x + ' ' + b.y;
+					var head = b.x >= a.x ? 'M' + b.x + ' ' + b.y + ' l-9 -5 l0 10 z' : 'M' + b.x + ' ' + b.y + ' l9 -5 l0 10 z';
+					return el( 'g', { key: i, className: 'nwpwb-arrow' },
+						el( 'path', { d: d, fill: 'none', stroke: '#6b7280', strokeWidth: 2 } ),
+						el( 'path', { d: head, fill: '#6b7280' } )
+					);
+				default:
+					return null;
+			}
+		}
+
+		var tools = [
+			[ 'select', '⇱' ], [ 'note', '🗒' ], [ 'text', '𝐓' ], [ 'rect', '▭' ],
+			[ 'ellipse', '◯' ], [ 'pen', '✎' ], [ 'arrow', '→' ]
+		];
+
+		var editingEl = null !== uiState.editingText ? board.elements[ uiState.editingText ] : null;
+
+		var inspector = el(
+			InspectorControls,
+			{},
+			el(
+				PanelBody,
+				{ title: __( '白板设置', 'notion-wp' ), initialOpen: false },
+				el( SelectControl, {
+					label: __( '背景', 'notion-wp' ),
+					value: attributes.background,
+					options: [
+						{ value: 'grid', label: __( '网格', 'notion-wp' ) },
+						{ value: 'dots', label: __( '圆点', 'notion-wp' ) },
+						{ value: 'plain', label: __( '空白', 'notion-wp' ) }
+					],
+					onChange: function ( value ) {
+						setAttributes( { background: value } );
+					}
+				} ),
+				el( Button, {
+					variant: 'secondary',
+					isSmall: true,
+					onClick: undo
+				}, __( '撤销', 'notion-wp' ) ),
+				' ',
+				el( Button, {
+					variant: 'secondary',
+					isSmall: true,
+					onClick: deleteSelected
+				}, __( '删除选中', 'notion-wp' ) )
+			)
+		);
+
+		return el(
+			Fragment,
+			{},
+			inspector,
+			el(
+				'div',
+				blockProps,
+				el(
+					'div',
+					{ className: 'nwpwb-toolbar', role: 'toolbar', 'aria-label': __( '白板工具', 'notion-wp' ) },
+					tools.map( function ( pair ) {
+						return el( 'button', {
+							key: pair[ 0 ],
+							type: 'button',
+							className: 'nwpwb-tool' + ( uiState.tool === pair[ 0 ] ? ' is-active' : '' ),
+							'aria-pressed': uiState.tool === pair[ 0 ],
+							title: pair[ 0 ],
+							onClick: function () {
+								setUi( Object.assign( {}, uiState, { tool: pair[ 0 ], linkFrom: null } ) );
+							}
+						}, pair[ 1 ] );
+					} ),
+					el( 'span', { className: 'nwpwb-colors' }, WB_COLORS.map( function ( c ) {
+						return el( 'button', {
+							key: c,
+							type: 'button',
+							className: 'nwpwb-color' + ( uiState.color === c ? ' is-active' : '' ),
+							style: { background: WB_PALETTE[ c ] },
+							'aria-label': c,
+							onClick: function () {
+								setUi( Object.assign( {}, uiState, { color: c } ) );
+							}
+						} );
+					} ) ),
+					null !== uiState.linkFrom ? el( 'span', { className: 'nwpwb-hint' }, __( '点击目标元素完成连接', 'notion-wp' ) ) : null
+				),
+				el(
+					'svg',
+					{
+						ref: svgRef,
+						className: 'nwpwb-canvas bg-' + attributes.background,
+						viewBox: '0 0 ' + attributes.width + ' ' + attributes.height,
+						role: 'application',
+						'aria-label': __( '白板画布', 'notion-wp' ),
+						onPointerDown: onPointerDown,
+						onPointerMove: onPointerMove,
+						onPointerUp: onPointerUp,
+						onPointerLeave: onPointerUp,
+						style: { touchAction: 'none' }
+					},
+					board.elements.map( renderElement ),
+					uiState.drawing ? renderElement( uiState.drawing, -1 ) : null
+				),
+				editingEl ? el( 'textarea', {
+					className: 'nwpwb-text-editor',
+					value: editingEl.text || '',
+					placeholder: __( '输入文字…', 'notion-wp' ),
+					onChange: function ( event ) {
+						var next = board.elements.slice();
+						next[ uiState.editingText ] = Object.assign( {}, editingEl, { text: event.target.value } );
+						commit( next, true );
+					},
+					onBlur: function () {
+						commit( board.elements );
+						setUi( Object.assign( {}, uiState, { editingText: null } ) );
+					},
+					style: {
+						left: ( editingEl.x / attributes.width * 100 ) + '%',
+						top: ( editingEl.y / attributes.height * 100 ) + '%',
+						width: ( ( editingEl.w || 200 ) / attributes.width * 100 ) + '%'
+					}
+				} ) : null
+			)
+		);
+	},
+	save: function () {
+		return null;
+	}
+} );
+
+// ---------------- 区块变体（F-0064：同一区块的快捷预设） ----------------
+if ( registerBlockVariation ) {
+	[
+		{ name: 'info', title: __( '提示 · 信息', 'notion-wp' ), icon: '💡', tone: 'info', iconEmoji: '💡' },
+		{ name: 'warning', title: __( '提示 · 注意', 'notion-wp' ), icon: '⚠️', tone: 'warning', iconEmoji: '⚠️' },
+		{ name: 'success', title: __( '提示 · 成功', 'notion-wp' ), icon: '✅', tone: 'success', iconEmoji: '✅' },
+		{ name: 'danger', title: __( '提示 · 危险', 'notion-wp' ), icon: '⛔', tone: 'danger', iconEmoji: '⛔' },
+		{ name: 'quote', title: __( '提示 · 引用', 'notion-wp' ), icon: '❝', tone: 'neutral', iconEmoji: '❝' }
+	].forEach( function ( preset ) {
+		registerBlockVariation( 'notion-wp/callout', {
+			name: preset.name,
+			title: preset.title,
+			icon: el( 'span', { 'aria-hidden': true }, preset.icon ),
+			attributes: { tone: preset.tone, icon: preset.iconEmoji },
+			isDefault: 'info' === preset.name
+		} );
+	} );
+}
+
+// ---------------- 区块样式（F-0065：外观切换） ----------------
+if ( registerBlockStyle ) {
+	registerBlockStyle( 'notion-wp/callout', [
+		{ name: 'default', label: __( '默认', 'notion-wp' ), isDefault: true },
+		{ name: 'outline', label: __( '描边', 'notion-wp' ) },
+		{ name: 'solid', label: __( '实底', 'notion-wp' ) },
+		{ name: 'sticky', label: __( '便签', 'notion-wp' ) }
+	] );
+	registerBlockStyle( 'notion-wp/database', [
+		{ name: 'default', label: __( '默认', 'notion-wp' ), isDefault: true },
+		{ name: 'borderless', label: __( '无边框', 'notion-wp' ) },
+		{ name: 'shadow', label: __( '浮起', 'notion-wp' ) }
+	] );
+}
+
+/* 区块转换在 blocks.js 的 callout 注册中直接声明（transforms 字段）。 */
+
 } )( window.wp );

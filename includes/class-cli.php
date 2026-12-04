@@ -25,7 +25,7 @@ class Notion_WP_CLI {
 	
 
 	/**
-	 * 导入 CSV / Markdown / JSON。
+	 * 导入 CSV / Markdown / JSON / DOCX。
 	 *
 	 * ## OPTIONS
 	 *
@@ -45,6 +45,9 @@ class Notion_WP_CLI {
 	 * @param array $assoc_args 关联参数。
 	 */
 	public function import( $args, $assoc_args ) {
+		if ( ! nwp_feature_enabled( 'api.cli' ) ) {
+			WP_CLI::error( 'Notion WP CLI is disabled (api.cli).' );
+		}
 		$file = isset( $args[0] ) ? (string) $args[0] : '';
 		$database_id = isset( $assoc_args['database'] ) ? (int) $assoc_args['database'] : 0;
 
@@ -53,6 +56,31 @@ class Notion_WP_CLI {
 		}
 		if ( ! $database_id ) {
 			WP_CLI::error( '--database=<id> is required.' );
+		}
+
+		// DOCX 走专用导入器（Word → 区块）。
+		if ( 'docx' === strtolower( pathinfo( $file, PATHINFO_EXTENSION ) ) ) {
+			require_once NOTION_WP_DIR . 'includes/class-importer-docx.php';
+			$importer = new Notion_WP_Importer_DOCX();
+			$opened   = $importer->open( $file );
+			if ( is_wp_error( $opened ) ) {
+				WP_CLI::error( $opened->get_error_message() );
+			}
+			$result = $importer->import(
+				$database_id,
+				array(
+					'author' => get_current_user_id(),
+					'status' => isset( $assoc_args['status'] ) ? $assoc_args['status'] : 'draft',
+				)
+			);
+			if ( is_wp_error( $result ) ) {
+				WP_CLI::error( $result->get_error_message() );
+			}
+			foreach ( $result['warnings'] as $warning ) {
+				WP_CLI::warning( $warning );
+			}
+			WP_CLI::success( sprintf( 'DOCX imported as post #%d (title: %s, images: %d).', $result['post_id'], $result['title'], $result['images'] ) );
+			return;
 		}
 
 		$result = Notion_WP_Importer::import_file(
@@ -92,7 +120,7 @@ class Notion_WP_CLI {
 	 * : 数据库 ID。
 	 *
 	 * [--format=<format>]
-	 * : csv|markdown|json。默认 csv。
+	 * : csv|markdown|json|pdf。默认 csv。
 	 *
 	 * [--output=<file>]
 	 * : 输出文件路径（默认 STDOUT）。
@@ -104,6 +132,9 @@ class Notion_WP_CLI {
 	 * @param array $assoc_args 关联参数。
 	 */
 	public function export( $args, $assoc_args ) {
+		if ( ! nwp_feature_enabled( 'api.cli' ) ) {
+			WP_CLI::error( 'Notion WP CLI is disabled (api.cli).' );
+		}
 		$id     = isset( $args[0] ) ? (int) $args[0] : 0;
 		$format = isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'csv';
 
@@ -117,6 +148,15 @@ class Notion_WP_CLI {
 				break;
 			case 'json':
 				$content = Notion_WP_Exporter::to_json( $id );
+				break;
+			case 'pdf':
+				$pdf = Notion_WP_PDF::create();
+				$pdf->set_footer( sprintf( '%s · {page}', get_bloginfo( 'name' ) ) );
+				$pdf->render_database( $id );
+				$content = $pdf->output();
+				if ( ! $pdf->has_cjk_font() ) {
+					WP_CLI::warning( 'CJK font missing — Chinese text will not render in the PDF.' );
+				}
 				break;
 			default:
 				$content = Notion_WP_Exporter::to_csv( $id );

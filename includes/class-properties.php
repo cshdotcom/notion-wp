@@ -40,6 +40,8 @@ class Notion_WP_Properties {
                         'last_edited_time' => array( 'label' => __( '最后编辑时间', 'notion-wp' ), 'storage' => 'post_modified', 'virtual' => true ),
                         'last_edited_by'   => array( 'label' => __( '最后编辑人', 'notion-wp' ), 'storage' => 'meta', 'virtual' => true ),
                         'unique_id'        => array( 'label' => __( '唯一 ID', 'notion-wp' ), 'storage' => 'meta', 'sortable' => true, 'filterable' => true ),
+                        'location'         => array( 'label' => __( '地点', 'notion-wp' ), 'storage' => 'meta', 'sortable' => false, 'filterable' => true ),
+                        'button'           => array( 'label' => __( '按钮', 'notion-wp' ), 'storage' => 'virtual', 'virtual' => true ),
                 );
         }
 
@@ -377,6 +379,16 @@ class Notion_WP_Properties {
                                                         'target_database_id' => 0,
                                                         'bidirectional'      => true, // F-0652 双向。
                                                         'max_items'          => 0,    // 0 = 不限（F-0654）。
+                                                        'is_dependency'      => false, // 时间轴：标记为"前置任务"（甘特箭头）。
+                                                )
+                                        );
+                                        break;
+                                case 'date':
+                                        $prop['settings'] = wp_parse_args(
+                                                isset( $item['settings'] ) ? $item['settings'] : array(),
+                                                array(
+                                                        'repeat' => '',   // ''|daily|weekly|monthly|yearly（F-0381 简化 RRULE）。
+                                                        'until' => '',    // 结束日期 Y-m-d（空 = 无限）。
                                                 )
                                         );
                                         break;
@@ -394,6 +406,26 @@ class Notion_WP_Properties {
                                         $prop['settings'] = wp_parse_args(
                                                 isset( $item['settings'] ) ? $item['settings'] : array(),
                                                 array( 'prefix' => '' )
+                                        );
+                                        break;
+                                case 'location':
+                                        $prop['settings'] = wp_parse_args(
+                                                isset( $item['settings'] ) ? $item['settings'] : array(),
+                                                array( 'defaultZoom' => 13 )
+                                        );
+                                        break;
+                                case 'button':
+                                        $prop['settings'] = wp_parse_args(
+                                                isset( $item['settings'] ) ? $item['settings'] : array(),
+                                                array(
+                                                        'buttonLabel' => '',            // 按钮文字（空 = 属性名）。
+                                                        'buttonIcon'  => '⚡',
+                                                        'action'      => 'set_property', // set_property|open_url。
+                                                        'targetKey'   => '',            // set_property：目标属性。
+                                                        'targetValue' => '',            // set_property：目标值。
+                                                        'url'         => '',            // open_url：地址。
+                                                        'confirm'     => true,          // 点击前确认。
+                                                )
                                         );
                                         break;
                         }
@@ -664,6 +696,8 @@ class Notion_WP_Properties {
                                         'start'    => $start,
                                         'end'      => get_post_meta( $post_id, $prop['key'] . '_end', true ) ?: null,
                                         'has_time' => (bool) get_post_meta( $post_id, $prop['key'] . '_has_time', true ),
+                                        'repeat'   => get_post_meta( $post_id, $prop['key'] . '_repeat', true ) ?: '',
+                                        'until'    => get_post_meta( $post_id, $prop['key'] . '_until', true ) ?: '',
                                 );
                         case 'relation':
                                 return Notion_WP_Relations::get_related( $post_id, $prop['key'] );
@@ -673,6 +707,19 @@ class Notion_WP_Properties {
                                 return '' !== $cached ? json_decode( $cached, true ) : null;
                         case 'unique_id':
                                 return get_post_meta( $post_id, $prop['key'], true );
+                        case 'location':
+                                $raw = get_post_meta( $post_id, $prop['key'], true );
+                                $data = $raw ? json_decode( $raw, true ) : null;
+                                if ( ! is_array( $data ) ) {
+                                        return null;
+                                }
+                                return array(
+                                        'address' => isset( $data['address'] ) ? (string) $data['address'] : '',
+                                        'lat'     => isset( $data['lat'] ) && is_numeric( $data['lat'] ) ? (float) $data['lat'] : null,
+                                        'lng'     => isset( $data['lng'] ) && is_numeric( $data['lng'] ) ? (float) $data['lng'] : null,
+                                );
+                        case 'button':
+                                return null; // 虚拟属性：按钮不存值，点击动作走 REST。
                         default:
                                 return get_post_meta( $post_id, $prop['key'], true );
                 }
@@ -725,6 +772,8 @@ class Notion_WP_Properties {
                                         delete_post_meta( $post_id, $prop['key'] );
                                         delete_post_meta( $post_id, $prop['key'] . '_end' );
                                         delete_post_meta( $post_id, $prop['key'] . '_has_time' );
+                                        delete_post_meta( $post_id, $prop['key'] . '_repeat' );
+                                        delete_post_meta( $post_id, $prop['key'] . '_until' );
                                         return true;
                                 }
                                 if ( is_string( $value ) ) {
@@ -751,6 +800,29 @@ class Notion_WP_Properties {
                                         delete_post_meta( $post_id, $prop['key'] . '_end' );
                                 }
                                 update_post_meta( $post_id, $prop['key'] . '_has_time', ! empty( $value['has_time'] ) ? '1' : '0' );
+
+                                // 重复规则（行级，F-0381）：daily|weekly|monthly|yearly + until。
+                                $repeat = '';
+                                if ( is_array( $value ) && isset( $value['repeat'] ) ) {
+                                        $repeat = strtolower( sanitize_key( (string) $value['repeat'] ) );
+                                        $repeat = in_array( $repeat, array( 'daily', 'weekly', 'monthly', 'yearly' ), true ) ? $repeat : '';
+                                }
+                                if ( '' !== $repeat ) {
+                                        update_post_meta( $post_id, $prop['key'] . '_repeat', $repeat );
+                                        $until = '';
+                                        if ( is_array( $value ) && ! empty( $value['until'] ) ) {
+                                                $until = self::normalize_datetime( (string) $value['until'] );
+                                                $until = is_wp_error( $until ) ? '' : substr( $until, 0, 10 );
+                                        }
+                                        if ( '' !== $until ) {
+                                                update_post_meta( $post_id, $prop['key'] . '_until', $until );
+                                        } else {
+                                                delete_post_meta( $post_id, $prop['key'] . '_until' );
+                                        }
+                                } else {
+                                        delete_post_meta( $post_id, $prop['key'] . '_repeat' );
+                                        delete_post_meta( $post_id, $prop['key'] . '_until' );
+                                }
                                 return true;
                         case 'checkbox':
                                 update_post_meta( $post_id, $prop['key'], $value ? '1' : '0' );
@@ -781,6 +853,51 @@ class Notion_WP_Properties {
                                 }
                                 update_post_meta( $post_id, $prop['key'], (string) $value );
                                 return true;
+                        case 'location':
+                                if ( null === $value || '' === $value || array() === $value ) {
+                                        delete_post_meta( $post_id, $prop['key'] );
+                                        return true;
+                                }
+                                if ( is_string( $value ) ) {
+                                        $value = array( 'address' => $value );
+                                }
+                                if ( ! is_array( $value ) ) {
+                                        return new WP_Error( 'nwp_invalid_type', __( '地点属性的值应为 {address, lat, lng}。', 'notion-wp' ), array( 'status' => 422, 'field' => $prop['key'] ) );
+                                }
+                                $address = isset( $value['address'] ) ? sanitize_text_field( (string) $value['address'] ) : '';
+                                $lat = null;
+                                $lng = null;
+                                if ( isset( $value['lat'] ) && '' !== $value['lat'] ) {
+                                        $lat = filter_var( $value['lat'], FILTER_VALIDATE_FLOAT );
+                                        if ( false === $lat || $lat < -90 || $lat > 90 ) {
+                                                return new WP_Error( 'nwp_invalid_type', __( '纬度应在 -90 ~ 90 之间。', 'notion-wp' ), array( 'status' => 422, 'field' => $prop['key'] ) );
+                                        }
+                                }
+                                if ( isset( $value['lng'] ) && '' !== $value['lng'] ) {
+                                        $lng = filter_var( $value['lng'], FILTER_VALIDATE_FLOAT );
+                                        if ( false === $lng || $lng < -180 || $lng > 180 ) {
+                                                return new WP_Error( 'nwp_invalid_type', __( '经度应在 -180 ~ 180 之间。', 'notion-wp' ), array( 'status' => 422, 'field' => $prop['key'] ) );
+                                        }
+                                }
+                                if ( '' === $address && null === $lat ) {
+                                        delete_post_meta( $post_id, $prop['key'] );
+                                        return true;
+                                }
+                                update_post_meta(
+                                        $post_id,
+                                        $prop['key'],
+                                        wp_json_encode(
+                                                array(
+                                                        'address' => $address,
+                                                        'lat'     => $lat,
+                                                        'lng'     => $lng,
+                                                ),
+                                                JSON_UNESCAPED_UNICODE
+                                        )
+                                );
+                                return true;
+                        case 'button':
+                                return new WP_Error( 'nwp_readonly', __( '按钮属性由点击动作触发，不能直接赋值。', 'notion-wp' ), array( 'status' => 422 ) );
                         case 'multi_select':
                                 if ( null === $value ) {
                                         $value = array();
@@ -1072,6 +1189,33 @@ class Notion_WP_Properties {
                                 return esc_html( is_bool( $display ) ? ( $display ? __( '是', 'notion-wp' ) : __( '否', 'notion-wp' ) ) : (string) $display );
                         case 'unique_id':
                                 return '<code class="nwp-uid">' . esc_html( (string) $value ) . '</code>';
+                        case 'location':
+                                if ( ! is_array( $value ) || ( '' === $value['address'] && null === $value['lat'] ) ) {
+                                        return '';
+                                }
+                                $text = $value['address'];
+                                if ( null !== $value['lat'] ) {
+                                        $osm = sprintf(
+                                                'https://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=13/%.5f/%.5f',
+                                                $value['lat'], $value['lng'], $value['lat'], $value['lng']
+                                        );
+                                        return sprintf(
+                                                '<span class="nwp-location">📍 <a href="%s" target="_blank" rel="noopener">%s</a></span>',
+                                                esc_url( $osm ),
+                                                esc_html( $text )
+                                        );
+                                }
+                                return '<span class="nwp-location">📍 ' . esc_html( $text ) . '</span>';
+                        case 'button':
+                                $settings = isset( $prop['settings'] ) ? $prop['settings'] : array();
+                                $label    = ! empty( $settings['buttonLabel'] ) ? $settings['buttonLabel'] : $prop['label'];
+                                $icon     = ! empty( $settings['buttonIcon'] ) ? $settings['buttonIcon'] : '⚡';
+                                return sprintf(
+                                        '<button type="button" class="nwp-btn nwp-btn-ghost nwp-btn-xs nwp-property-button" data-nwp-button="%1$s">%2$s %3$s</button>',
+                                        esc_attr( $prop['key'] ),
+                                        esc_html( $icon ),
+                                        esc_html( $label )
+                                );
                         default:
                                 return esc_html( is_scalar( $value ) ? (string) $value : wp_json_encode( $value, JSON_UNESCAPED_UNICODE ) );
                 }
@@ -1084,6 +1228,83 @@ class Notion_WP_Properties {
          * @param array $settings 设置。
          * @return string
          */
+        /**
+         * 任意属性值 → 纯文本（PDF 导出 / 管理列 / RSS / oEmbed 用）。
+         *
+         * @param mixed $value 原值。
+         * @param array $prop  属性定义。
+         * @return string
+         */
+        public static function plain_value( $value, $prop ) {
+                if ( null === $value || false === $value || '' === $value || array() === $value ) {
+                        return '';
+                }
+                switch ( $prop['type'] ) {
+                        case 'title':
+                                return (string) $value;
+                        case 'number':
+                        case 'formula':
+                        case 'rollup':
+                                if ( is_array( $value ) && isset( $value['value'] ) ) {
+                                        $value = $value['value'];
+                                }
+                                return is_numeric( $value ) ? (string) self::format_number( (float) $value, array( 'format' => 'plain' ) ) : (string) $value;
+                        case 'date':
+                                if ( ! is_array( $value ) || empty( $value['start'] ) ) {
+                                        return '';
+                                }
+                                $text = $value['start'];
+                                if ( ! empty( $value['end'] ) ) {
+                                        $text .= ' ~ ' . $value['end'];
+                                }
+                                return $text;
+                        case 'person':
+                                $names = array();
+                                foreach ( (array) $value as $uid ) {
+                                        $user = get_userdata( (int) $uid );
+                                        if ( $user ) {
+                                                $names[] = $user->display_name;
+                                        }
+                                }
+                                return implode( ', ', $names );
+                        case 'files':
+                                $names = array();
+                                foreach ( (array) $value as $attachment_id ) {
+                                        $name = get_the_title( (int) $attachment_id );
+                                        if ( $name ) {
+                                                $names[] = $name;
+                                        }
+                                }
+                                return implode( ', ', $names );
+                        case 'multi_select':
+                                return implode( ', ', (array) $value );
+                        case 'checkbox':
+                                return $value ? __( '是', 'notion-wp' ) : __( '否', 'notion-wp' );
+                        case 'location':
+                                if ( ! is_array( $value ) ) {
+                                        return '';
+                                }
+                                $text = isset( $value['address'] ) ? $value['address'] : '';
+                                if ( isset( $value['lat'] ) && null !== $value['lat'] ) {
+                                        $text .= sprintf( ' (%.5f, %.5f)', (float) $value['lat'], (float) $value['lng'] );
+                                }
+                                return $text;
+                        case 'select':
+                        case 'status':
+                                $option = self::find_option( $prop, (string) $value );
+                                return $option ? $option['label'] : (string) $value;
+                        case 'created_by':
+                        case 'last_edited_by':
+                                $user = get_userdata( (int) $value );
+                                return $user ? $user->display_name : '';
+                        default:
+                                if ( is_array( $value ) ) {
+                                        return isset( $value['value'] ) ? (string) $value['value'] : '';
+                                }
+                                return (string) $value;
+                }
+        }
+
         public static function format_number( $value, $settings = array() ) {
                 $format    = isset( $settings['format'] ) ? $settings['format'] : 'plain';
                 $precision = isset( $settings['precision'] ) ? (int) $settings['precision'] : 2;

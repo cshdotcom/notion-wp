@@ -22,6 +22,10 @@ class Notion_WP_AI {
 	 * 是否已配置。
 	 */
 	public static function is_configured() {
+		// H15：ai.enabled 总开关（默认关）。关闭时所有入口按未配置降级 → 503 引导。
+		if ( ! nwp_feature_enabled( 'ai.enabled' ) ) {
+			return false;
+		}
 		return (bool) Notion_WP_Plugin::get_setting( 'ai_endpoint' ) && (bool) Notion_WP_Plugin::get_setting( 'ai_api_key' );
 	}
 

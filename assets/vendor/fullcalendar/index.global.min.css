@@ -1,0 +1,4 @@
+/* FullCalendar 基础样式（插件补充） */
+.nwp-fullcalendar{--fc-border-color:rgba(0,0,0,.1);--fc-button-bg:#fff;--fc-button-border-color:rgba(0,0,0,.12);--fc-button-text-color:#1f2226;--fc-page-bg-color:#fff;--fc-today-bg-color:rgba(35,131,226,.06);margin:12px 0;padding:8px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:10px}
+.nwp-fullcalendar .fc{font-size:14px}
+.nwp-fullcalendar .fc-button{text-transform:capitalize}

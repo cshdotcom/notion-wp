@@ -1,20 +1,47 @@
 {
-	"$schema": "https://schemas.wp.org/trunk/block.json",
-	"apiVersion": 3,
-	"name": "notion-wp/breadcrumb",
-	"title": "面包屑",
-	"category": "notion-wp",
-	"icon": "ellipsis",
-	"description": "自动生成「首页 / 父级 / 当前页面」导航路径。",
-	"keywords": ["breadcrumb", "navigation", "面包屑", "导航", "路径"],
-	"supports": { "html": false },
-	"attributes": {
-		"showHome": { "type": "boolean", "default": true },
-		"homeLabel": { "type": "string", "default": "" },
-		"separator": { "type": "string", "default": "/" },
-		"includeCurrent": { "type": "boolean", "default": true }
-	},
-	"editorScript": "notion-wp-blocks",
-	"style": "notion-wp-frontend",
-	"render": "file:./render.php"
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "notion-wp/breadcrumb",
+  "title": "面包屑",
+  "category": "notion-wp",
+  "icon": "ellipsis",
+  "description": "自动生成「首页 / 父级 / 当前页面」导航路径。",
+  "keywords": [
+    "breadcrumb",
+    "navigation",
+    "面包屑",
+    "导航",
+    "路径"
+  ],
+  "supports": {
+    "html": false
+  },
+  "attributes": {
+    "showHome": {
+      "type": "boolean",
+      "default": true
+    },
+    "homeLabel": {
+      "type": "string",
+      "default": ""
+    },
+    "separator": {
+      "type": "string",
+      "default": "/"
+    },
+    "includeCurrent": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpCommentsEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpBlockId": {
+      "type": "string"
+    }
+  },
+  "editorScript": "notion-wp-blocks",
+  "style": "notion-wp-frontend",
+  "render": "file:./render.php"
 }

@@ -7,6 +7,18 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/* H6：服务端输出块评论锚点（data-nwp-block / data-nwp-comments）。 */
+( function () {
+        $__nwp_block_id   = isset( $attributes['nwpBlockId'] ) ? (string) $attributes['nwpBlockId'] : '';
+        $__nwp_comments   = ! isset( $attributes['nwpCommentsEnabled'] ) || $attributes['nwpCommentsEnabled'];
+        if ( '' === $__nwp_block_id && isset( $attributes['anchor'] ) ) {
+                $__nwp_block_id = (string) $attributes['anchor'];
+        }
+        if ( '' !== $__nwp_block_id && ! defined( 'NWP_BLOCK_RENDERING_NESTED' ) ) {
+                ob_start();
+        }
+} )();
+
 $max_level = isset( $attributes['maxLevel'] ) ? (int) $attributes['maxLevel'] : 3;
 $title     = isset( $attributes['title'] ) ? (string) $attributes['title'] : '';
 

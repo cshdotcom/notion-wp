@@ -33,7 +33,7 @@ class Notion_WP_Editor {
                 wp_register_script(
                         'notion-wp-blocks',
                         NOTION_WP_URL . 'assets/js/blocks.js',
-                        array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wp-api-fetch', 'wp-server-side-render' ),
+                        array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wp-api-fetch', 'wp-server-side-render', 'notion-wp-katex' ),
                         NOTION_WP_VERSION,
                         true
                 );
@@ -54,6 +54,27 @@ class Notion_WP_Editor {
                                 'wp-block-editor',
                                 'wp-url',
                                 'wp-hooks',
+                        ),
+                        NOTION_WP_VERSION,
+                        true
+                );
+
+                wp_register_script(
+                        'notion-wp-editor-extras',
+                        NOTION_WP_URL . 'assets/js/editor-extras.js',
+                        array(
+                                'wp-element',
+                                'wp-plugins',
+                                'wp-editor',
+                                'wp-edit-post',
+                                'wp-components',
+                                'wp-data',
+                                'wp-i18n',
+                                'wp-api-fetch',
+                                'wp-blocks',
+                                'wp-block-editor',
+                                'wp-rich-text',
+                                'wp-compose',
                         ),
                         NOTION_WP_VERSION,
                         true
@@ -118,10 +139,41 @@ class Notion_WP_Editor {
         public function register_blocks() {
                 self::register_scripts();
 
-                $blocks = array( 'database', 'page-link', 'callout', 'toc', 'breadcrumb', 'template-button', 'todo' );
+                $blocks = array( 'database', 'page-link', 'callout', 'toc', 'breadcrumb', 'template-button', 'todo', 'bookmark', 'whiteboard', 'math' );
                 foreach ( $blocks as $block ) {
-                        register_block_type( NOTION_WP_DIR . 'blocks/' . $block );
+                        $type = register_block_type( NOTION_WP_DIR . 'blocks/' . $block );
+
+                        // H15：开关关闭 → 不可插入（supports.inserter=false），不注销区块。
+                        if ( $type && ! self::block_insertable( $block ) ) {
+                                $type->supports['inserter'] = false;
+                        }
                 }
+        }
+
+        /**
+         * 区块可否插入（block.X 开关 + blocks.enabled 总开关）。
+         *
+         * @param string $block 区块目录名。
+         * @return bool
+         */
+        public static function block_insertable( $block ) {
+                if ( ! nwp_feature_enabled( 'blocks.enabled' ) ) {
+                        return false;
+                }
+                $map = array(
+                        'database'       => 'block.database',
+                        'page-link'      => 'block.pageLink',
+                        'callout'        => 'block.callout',
+                        'toc'            => 'blocks.toc',
+                        'breadcrumb'     => 'block.breadcrumb',
+                        'template-button' => 'block.templateButton',
+                        'todo'           => 'block.todo',
+                        'bookmark'       => 'embed.bookmark',
+                        'whiteboard'     => 'block.whiteboard',
+                        'math'           => 'block.math',
+                );
+                $key = isset( $map[ $block ] ) ? $map[ $block ] : '';
+                return '' === $key ? true : nwp_feature_enabled( $key );
         }
 
         /**
@@ -144,7 +196,10 @@ class Notion_WP_Editor {
          * 编辑器资产：编辑器插件（侧边栏 / 命令 / [[ 补全 / 快速新建）。
          */
         public function enqueue_editor_assets() {
+                Notion_WP_Frontend::register_assets_for_editor();
                 wp_enqueue_script( 'notion-wp-editor' );
+                wp_enqueue_script( 'notion-wp-editor-extras' );
+                wp_enqueue_style( 'notion-wp-katex' );
                 wp_enqueue_style( 'notion-wp-editor', NOTION_WP_URL . 'assets/css/editor.css', array(), NOTION_WP_VERSION );
 
                 wp_localize_script(
@@ -159,6 +214,14 @@ class Notion_WP_Editor {
                                 'canUseAI'     => current_user_can( 'nwp_use_ai' ),
                                 'aiConfigured' => (bool) Notion_WP_AI::is_configured(),
                                 'postType'     => get_post_type(),
+                                'templates'    => array_values( array_map( static function ( $template, $slug ) {
+                                        return array(
+                                                'id'          => $slug,
+                                                'name'        => isset( $template['name'] ) ? $template['name'] : $slug,
+                                                'description' => isset( $template['description'] ) ? $template['description'] : '',
+                                                'content'     => isset( $template['content'] ) ? $template['content'] : '',
+                                        );
+                                }, Notion_WP_Templates::library(), array_keys( Notion_WP_Templates::library() ) ) ),
                                 'i18n'         => array(
                                         'properties'     => __( '内容属性', 'notion-wp' ),
                                         'pageSettings'   => __( '页面设置', 'notion-wp' ),

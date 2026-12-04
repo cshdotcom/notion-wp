@@ -2,6 +2,57 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [2.0.0] - 2026-12-04
+
+2.0 是“功能完整”版本：补齐 1.x 明确未实现的六项缺口（地图、甘特依赖、拼音、DOCX、PDF、实时协作/白板），并把分片上传、成员/字段权限、页面工具、60 区块、242 开关、全格式导入导出、WordPress 深度钩子一次交付。
+
+### 新增
+
+**六项缺口**
+- 地图视图（Leaflet 1.9.4 本地打包，标记聚合、点击弹窗、按需加载）。
+- 甘特依赖箭头（时间轴 SVG 覆盖层，直角折线 + 箭头方向）。
+- 拼音搜索索引（`nwp_index.__py` 行，全拼 + 缩写）。
+- DOCX 导入（标题/列表/表格/图片/分页符/超链接/粗体 → 区块）。
+- PDF 导出（自研生成器，Noto 中文 TTF 子集，表格/标题/页脚）。
+- 实时协作 / 白板（Heartbeat 在线状态、区块评论、解决/重开、白板轮询同步、乐观锁）。
+
+**分片上传**
+- `init / chunks / complete / status / abort` REST 协议；会话表、位图、哈希校验、流式合并、限流、cron 清理、秒传索引、配额、对象存储直传。
+- 前端 `chunked-uploader.js`：切片、并发、退避重试、暂停/继续、关闭提示。
+- 设置与用户偏好：分片大小、有效期、秒传、并发、配额。
+
+**权限与协作**
+- 库成员表 `nwp_db_members`，owner/editor/commenter/viewer；查询层统一 scope。
+- 字段级 `read_roles` / `write_roles`，REST/列表/导出裁剪，公式/汇总降级，筛选/排序守卫。
+- 分享令牌（read/comment/download，过期、次数、密码、referer、撤销、noindex、审计）。
+- 页面工具：锁定、复制、归档、回收站、修订比较/恢复、只读横幅。
+
+**区块编辑器**
+- 60 个区块（10 原有 + 30 Notion 风格 + 20 工作流模板），目录驱动 `InspectorControls`、`BlockControls`、`MediaUpload`。
+- 3 个 `PluginSidebar`（页面工具/大纲/模板）、3 个 `PluginSidebarMoreMenuItem`、`PluginDocumentSettingPanel`、`PluginPrePublishPanel`、`PluginPostPublishPanel`、4 个富文本格式。
+- 区块样式/变体/模式；经典编辑器元框。
+
+**视图与数据**
+- 新增仪表盘视图、甘特视图（显式开关）；地图、图表增强（Chart.js）；日历 FullCalendar 增强。
+- 242 个功能开关（A~U 域），后台分组面板、修改记录、恢复默认、常量锁定。
+
+**导入导出**
+- 全格式导入：CSV/TSV/JSON/MD/HTML/DOCX/XLSX/ODS/WXR/RSS/OPML/Notion ZIP/TXT。
+- 六种导出：CSV/Markdown/JSON/HTML/PDF/DOCX。
+- 导入中心浏览器预览（mammoth / SheetJS）、导出中心 PDF.js 预览。
+
+**WordPress 深度集成**
+- 25+ 钩子：upload_mimes、wp_check_filetype_and_ext、map_meta_cap、user_has_cap、rest_pre_dispatch、rest_prepare、query_vars、block_type_metadata、render_block、wp_get_attachment_url、srcset、default_option、pre_update_option、privacy exporters/erasers、cron_schedules、plugin_action_links、upgrader_process_complete、shutdown、the_content、template_redirect/include、posts_clauses、wp_head/footer、transition_post_status、wp_insert_post_data、comment_post、transition_comment_status、wp_handle_upload_prefilter、wp_generate_attachment_metadata、delete_attachment、big_image_size_threshold、wp_kses_allowed_html。
+- 后台队列、对象存储直传（S3 兼容预签名）、用户偏好、隐私导出/擦除。
+
+**后台**
+- 9 个面板：回收站、修订历史、审计日志、Webhook、模板库、导入中心、导出中心、分享链接、健康检查。
+- 数据库详情页：成员管理、字段权限表单、公开可见性。
+
+### 测试
+- 集成主套件 81 项、REST 32 项、2.0 套件 88 项、2.0 新增套件 82 项，合计 283 项通过。
+- PHP/JS 语法检查通过；安全清单 20 项通过。
+
 ## [1.0.0] - 2026-12-03
 
 首个正式版本：按需求文档（docs/notion-research-prompt.md）M0~M7 全阶段交付，P0/P1 100% 覆盖，P2 完成 60+ 项。

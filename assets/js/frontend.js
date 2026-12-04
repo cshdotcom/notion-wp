@@ -92,6 +92,12 @@
 		};
 	}
 
+	function escapeHtml( text ) {
+		var div = document.createElement( 'div' );
+		div.textContent = null == text ? '' : String( text );
+		return div.innerHTML;
+	}
+
 	/* --------------------------------------------------------------------
 	 * 数据库容器控制器
 	 * ----------------------------------------------------------------- */
@@ -1130,6 +1136,377 @@
 		} );
 	}
 
+
+	/* --------------------------------------------------------------------
+	 * 2.0：地图视图（Leaflet 本地打包；OSM 瓦片）+ 点聚合
+	 * ----------------------------------------------------------------- */
+
+	function initMaps() {
+		var maps = window.NWP_MAPS || [];
+		$$( '[data-nwp-map]' ).forEach( function ( root, index ) {
+			var canvas = root.querySelector( '[data-nwp-map-canvas]' );
+			var cfg = maps[ index ] || ( window.NWP_MAPS_DATA && window.NWP_MAPS_DATA[ index ] );
+			if ( ! canvas || ! window.L || ! cfg ) {
+				return;
+			}
+			var map = window.L.map( canvas, { scrollWheelZoom: false } );
+			window.L.tileLayer( 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+				maxZoom: 18,
+				attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+			} ).addTo( map );
+
+			var markers = ( cfg.markers || [] ).filter( function ( marker ) {
+				return isFinite( marker.lat ) && isFinite( marker.lng );
+			} );
+
+			// 聚合：手动网格合并（不引入 leaflet.markercluster 额外依赖）。
+			var groups = {};
+			markers.forEach( function ( marker ) {
+				var cell = Math.round( marker.lat * 20 ) + ':' + Math.round( marker.lng * 20 );
+				( groups[ cell ] = groups[ cell ] || [] ).push( marker );
+			} );
+
+			var bounds = [];
+			Object.keys( groups ).forEach( function ( cell ) {
+				var list = groups[ cell ];
+				var first = list[ 0 ];
+				var html = '<div class="nwp-map-pop"><a href="' + first.url + '"><strong>' +
+					( first.icon ? first.icon + ' ' : '' ) + escapeHtml( first.title ) + '</a></strong>' +
+					( first.address ? '<p>' + escapeHtml( first.address ) + '</p>' : '' ) + first.props;
+				if ( list.length > 1 ) {
+					html += '<p class="nwp-map-pop-count">' + list.length + ' 个地点</p><ul>' +
+						list.slice( 0, 12 ).map( function ( m ) {
+							return '<li><a href="' + m.url + '">' + escapeHtml( m.title ) + '</a></li>';
+						} ).join( '' ) + '</ul>';
+				}
+				html += '</div>';
+
+				var marker = window.L.marker( [ first.lat, first.lng ] ).addTo( map )
+					.bindPopup( html, { maxWidth: 280 } );
+				if ( list.length > 1 ) {
+					marker.bindTooltip( String( list.length ), { permanent: true, direction: 'top', className: 'nwp-map-cluster' } );
+				}
+				bounds.push( [ first.lat, first.lng ] );
+			} );
+
+			if ( bounds.length > 1 ) {
+				map.fitBounds( bounds, { padding: [ 24, 24 ] } );
+			} else if ( bounds.length === 1 ) {
+				map.setView( bounds[ 0 ], cfg.zoom || 11 );
+			} else {
+				map.setView( [ 35, 105 ], 3 );
+			}
+			// 滚轮缩放需点一次激活（避免页面滚动被劫持）。
+			map.on( 'click', function () { if ( ! map.scrollWheelZoom.enabled() ) { map.scrollWheelZoom.enable(); } } );
+			map.on( 'mouseout', function () { map.scrollWheelZoom.disable(); } );
+		} );
+	}
+
+	/* --------------------------------------------------------------------
+	 * 2.0：甘特依赖箭头（SVG 覆盖层，几何按行条位置计算）
+	 * ----------------------------------------------------------------- */
+
+	function initTimelineArrows() {
+		$$( '.nwp-timeline' ).forEach( function ( timeline ) {
+			var svg = timeline.querySelector( '.nwp-timeline-svg' );
+			var depsRaw = timeline.getAttribute( 'data-nwp-deps' );
+			if ( ! svg || ! depsRaw ) {
+				return;
+			}
+			var deps;
+			try {
+				deps = JSON.parse( depsRaw );
+			} catch ( e ) {
+				return;
+			}
+			if ( ! deps || ! deps.length ) {
+				return;
+			}
+
+			function draw() {
+				var rowsWrap = timeline.querySelector( '.nwp-timeline-rows' );
+				svg.setAttribute( 'viewBox', '0 0 ' + rowsWrap.scrollWidth + ' ' + rowsWrap.scrollHeight );
+				svg.style.width = rowsWrap.scrollWidth + 'px';
+				svg.style.height = rowsWrap.scrollHeight + 'px';
+				var paths = '';
+				deps.forEach( function ( dep, i ) {
+					var fromBar = timeline.querySelector( '[data-nwp-row-id="' + dep.from + '"] .nwp-timeline-bar' );
+					var toBar = timeline.querySelector( '[data-nwp-row-id="' + dep.to + '"] .nwp-timeline-bar' );
+					if ( ! fromBar || ! toBar ) {
+						return;
+					}
+					var wrap = timeline.getBoundingClientRect();
+					var fb = fromBar.getBoundingClientRect();
+					var tb = toBar.getBoundingClientRect();
+					var x1 = fb.right - wrap.left;
+					var y1 = fb.top + fb.height / 2 - wrap.top;
+					var x2 = tb.left - wrap.left;
+					var y2 = tb.top + tb.height / 2 - wrap.top;
+					var mx = x1 + ( x2 > x1 ? 18 : -18 );
+					// 直角折线 + 箭头头部（终点向左）。
+					paths += '<path d="M' + x1 + ' ' + y1 + ' L' + mx + ' ' + y1 + ' L' + mx + ' ' + y2 + ' L' + ( x2 + 2 ) + ' ' + y2 +
+						'" class="nwp-dep-line" data-dep="' + i + '"></path>';
+					paths += '<path d="M' + x2 + ' ' + y2 + ' l-8 -4 l0 8 z" class="nwp-dep-head" data-dep="' + i + '"></path>';
+				} );
+				svg.innerHTML = paths;
+			}
+
+			draw();
+			window.addEventListener( 'resize', debounce( draw, 150 ) );
+			timeline.addEventListener( 'scroll', function () {
+				svg.style.transform = 'translateX(' + timeline.scrollLeft + 'px)';
+			}, true );
+		} );
+	}
+
+	/* --------------------------------------------------------------------
+	 * 2.0：KaTeX 公式渲染（math 区块；失败保留原文）
+	 * ----------------------------------------------------------------- */
+
+	function initMath() {
+		var nodes = $$( '[data-nwp-math]' );
+		if ( ! nodes.length || ! window.katex ) {
+			return;
+		}
+		nodes.forEach( function ( node ) {
+			var expr = node.getAttribute( 'data-nwp-math' );
+			var display = '1' === node.getAttribute( 'data-display' );
+			var target = node.querySelector( '.nwp-math-rendered' );
+			if ( ! target ) {
+				target = document.createElement( 'span' );
+				target.className = 'nwp-math-rendered';
+				node.insertBefore( target, node.firstChild );
+			}
+			try {
+				window.katex.render( expr, target, { displayMode: display, throwOnError: false } );
+			} catch ( e ) {
+				target.textContent = expr; // F-0650：错误不白屏。
+			}
+		} );
+	}
+
+	/* --------------------------------------------------------------------
+	 * 2.0：数据脉搏（视图自动刷新提示，30s 轮询）
+	 * ----------------------------------------------------------------- */
+
+	function initPulse() {
+		if ( ! CFG.loggedIn ) {
+			return;
+		}
+		$$( '[data-nwp-pulse]' ).forEach( function ( seed ) {
+			var databaseId = seed.getAttribute( 'data-nwp-pulse' );
+			var last = parseInt( seed.textContent, 10 ) || 0;
+			window.setInterval( function () {
+				api( 'collab/pulse/' + databaseId ).then( function ( payload ) {
+					if ( payload.pulse > last ) {
+						last = payload.pulse;
+						notifyRefresh();
+					}
+				} ).catch( function () {} );
+			}, 30000 );
+		} );
+	}
+
+	function notifyRefresh() {
+		if ( $( '.nwp-pulse-toast' ) ) {
+			return;
+		}
+		var toast = document.createElement( 'div' );
+		toast.className = 'nwp-pulse-toast';
+		toast.setAttribute( 'role', 'status' );
+		toast.innerHTML = '<span>' + ( T.dataChanged || '数据刚被他人更新' ) + '</span> <button type="button" class="nwp-btn nwp-btn-ghost nwp-btn-xs">' + ( T.refreshNow || '刷新' ) + '</button> <button type="button" class="nwp-pulse-close" aria-label="×">×</button>';
+		document.body.appendChild( toast );
+		toast.querySelector( '.nwp-btn' ).addEventListener( 'click', function () {
+			window.location.reload();
+		} );
+		toast.querySelector( '.nwp-pulse-close' ).addEventListener( 'click', function () {
+			toast.remove();
+		} );
+	}
+
+	/* --------------------------------------------------------------------
+	 * 2.0：区块评论气泡 + 抽屉（附录 H6）
+	 * ----------------------------------------------------------------- */
+
+	function initBlockComments() {
+		// 页面级开关：body data。
+		if ( '0' === document.body.getAttribute( 'data-nwp-page-comments' ) ) {
+			return;
+		}
+		if ( ! CFG.loggedIn || ! CFG.postId ) {
+			return; // 访客走底部无 JS 总览（服务端渲染）。
+		}
+
+		var drawer = document.createElement( 'aside' );
+		drawer.className = 'nwp-comments-drawer';
+		drawer.setAttribute( 'role', 'dialog' );
+		drawer.setAttribute( 'aria-label', T.commentsTitle || '区块讨论' );
+		drawer.hidden = true;
+		document.body.appendChild( drawer );
+
+		var currentBlock = null;
+
+		function loadComments( blockId ) {
+			return api( 'collab/comments/' + CFG.postId + '?block=' + encodeURIComponent( blockId ) ).catch( function () {
+				return [];
+			} );
+		}
+
+		function renderDrawer( blockId, comments ) {
+			var open = comments.filter( function ( c ) { return ! c.resolved; } );
+			var resolved = comments.filter( function ( c ) { return c.resolved; } );
+			var html = '<header><strong>' + ( T.commentsTitle || '区块讨论' ) + '</strong>' +
+				'<button type="button" class="nwp-comments-close" aria-label="' + ( T.close || '关闭' ) + '">×</button></header>';
+			html += '<ul class="nwp-comments-list">';
+			open.slice( 0, 20 ).forEach( function ( c ) {
+				html += '<li class="nwp-comment"><img class="nwp-comment-avatar" src="' + c.avatar + '" alt="">' +
+					'<div class="nwp-comment-body"><strong>' + escapeHtml( c.author ) + '</strong><p>' + escapeHtml( c.content ) + '</p>' +
+					'<button type="button" class="nwp-comment-resolve" data-id="' + c.id + '">' + ( T.markResolved || '标记已解决' ) + '</button></div></li>';
+			} );
+			html += '</ul>';
+			if ( resolved.length ) {
+				html += '<details class="nwp-comments-resolved"><summary>' + ( T.resolved || '已解决' ) + '（' + resolved.length + '）</summary><ul class="nwp-comments-list">' +
+					resolved.map( function ( c ) {
+						return '<li class="nwp-comment is-resolved"><img class="nwp-comment-avatar" src="' + c.avatar + '" alt="">' +
+							'<div class="nwp-comment-body"><strong>' + escapeHtml( c.author ) + '</strong><p>' + escapeHtml( c.content ) + '</p></div></li>';
+					} ).join( '' ) + '</ul></details>';
+			}
+			if ( ! comments.length ) {
+				html += '<p class="nwp-comments-empty">' + ( T.commentEmpty || '还没有人评论这个块，写下第一条。' ) + '</p>';
+			}
+			html += '<footer><textarea rows="3" placeholder="' + ( T.commentPlaceholder || '对这个区块说点什么…' ) + '"></textarea>' +
+				'<button type="button" class="nwp-btn nwp-btn-primary nwp-btn-sm">' + ( T.send || '发表讨论' ) + '</button></footer>';
+			drawer.innerHTML = html;
+
+			drawer.querySelector( '.nwp-comments-close' ).addEventListener( 'click', closeDrawer );
+			drawer.querySelector( 'footer button' ).addEventListener( 'click', function () {
+				var text = drawer.querySelector( 'textarea' ).value.trim();
+				if ( ! text ) {
+					return;
+				}
+				api( 'collab/comments', {
+					method: 'POST',
+					data: { post_id: CFG.postId, block: blockId, content: text }
+				} ).then( function ( comments ) {
+					renderDrawer( blockId, comments || [] );
+				} ).catch( function ( error ) {
+					window.alert( ( error && error.message ) || ( T.saveFailed || '发送失败' ) );
+				} );
+			} );
+			$$( '.nwp-comment-resolve', drawer ).forEach( function ( btn ) {
+				btn.addEventListener( 'click', function () {
+					api( 'collab/comments/' + btn.getAttribute( 'data-id' ) + '/resolve', {
+						method: 'POST',
+						data: { resolved: true }
+					} ).then( function () {
+						loadComments( blockId ).then( function ( comments ) {
+							renderDrawer( blockId, comments );
+						} );
+					} );
+				} );
+			} );
+		}
+
+		function openDrawer( blockId ) {
+			currentBlock = blockId;
+			drawer.hidden = false;
+			document.body.classList.add( 'nwp-drawer-open' );
+			location.hash = 'comment-' + blockId; // H6：可分享定位。
+			renderDrawer( blockId, [] );
+			loadComments( blockId ).then( function ( comments ) {
+				if ( currentBlock === blockId ) {
+					renderDrawer( blockId, comments );
+				}
+			} );
+			var textarea = drawer.querySelector( 'textarea' );
+			if ( textarea ) {
+				textarea.focus();
+			}
+		}
+
+		function closeDrawer() {
+			drawer.hidden = true;
+			document.body.classList.remove( 'nwp-drawer-open' );
+			currentBlock = null;
+			// H6：关闭不清 hash，避免破坏锚点。
+		}
+
+		// 气泡按钮：每个可评论块右侧（hover / 移动端常显小号）。
+		$$( '[data-nwp-block]' ).forEach( function ( node ) {
+			if ( '0' === node.getAttribute( 'data-nwp-comments' ) ) {
+				return; // 块级关闭：不渲染入口。
+			}
+			var btn = document.createElement( 'button' );
+			btn.type = 'button';
+			btn.className = 'nwp-comment-bubble';
+			btn.setAttribute( 'aria-label', T.commentsTitle || '区块讨论' );
+			btn.textContent = '💬';
+			btn.addEventListener( 'click', function ( e ) {
+				e.preventDefault();
+				e.stopPropagation();
+				openDrawer( node.getAttribute( 'data-nwp-block' ) );
+			} );
+			node.appendChild( btn );
+		} );
+
+		// Esc 关闭（H9）。
+		document.addEventListener( 'keydown', function ( e ) {
+			if ( 'Escape' === e.key && ! drawer.hidden ) {
+				closeDrawer();
+			}
+			// Cmd/Ctrl+Shift+M：当前视口内第一个可评论块（H9 键盘）。
+			if ( ( e.metaKey || e.ctrlKey ) && e.shiftKey && 'M' === e.key.toUpperCase() ) {
+				var first = $( '[data-nwp-block][data-nwp-comments="1"]' ) || $( '[data-nwp-block]' );
+				if ( first ) {
+					openDrawer( first.getAttribute( 'data-nwp-block' ) );
+				}
+			}
+		} );
+	}
+
+	/* --------------------------------------------------------------------
+	 * 2.0：按钮属性（Notion Button：设置属性 / 打开链接）
+	 * ----------------------------------------------------------------- */
+
+	function initPropertyButtons() {
+		$$( '.nwp-property-button' ).forEach( function ( btn ) {
+			btn.addEventListener( 'click', function () {
+				var postId = btn.closest( '[data-nwp-row]' );
+				postId = postId ? postId.getAttribute( 'data-nwp-row' ) : CFG.postId;
+				if ( ! postId ) {
+					return;
+				}
+				var key = btn.getAttribute( 'data-nwp-button' );
+				api( 'collab/button/' + postId + '/' + key, { method: 'POST' } ).then( function ( result ) {
+					if ( 'open_url' === result.action ) {
+						window.open( result.url, '_blank', 'noopener' );
+						return;
+					}
+					// set_property：轻提示 + 就地重载视图数据。
+					if ( window.nwpToast ) {
+						window.nwpToast( T.saved || '已更新' );
+					} else {
+						btn.classList.add( 'is-done' );
+					}
+				} ).catch( function ( error ) {
+					window.alert( ( error && error.message ) || ( T.saveFailed || '操作失败' ) );
+				} );
+			} );
+		} );
+	}
+
+	window.nwpToast = function ( message ) {
+		var toast = document.createElement( 'div' );
+		toast.className = 'nwp-pulse-toast';
+		toast.setAttribute( 'role', 'status' );
+		toast.innerHTML = '<span>' + escapeHtml( message ) + '</span>';
+		document.body.appendChild( toast );
+		window.setTimeout( function () {
+			toast.classList.add( 'is-leaving' );
+			window.setTimeout( function () { toast.remove(); }, 300 );
+		}, 2400 );
+	};
+
 	/* --------------------------------------------------------------------
 	 * 启动
 	 * ----------------------------------------------------------------- */
@@ -1143,6 +1520,12 @@
 		} );
 		initFloatingButton();
 		initTocHighlight();
+		initMaps();
+		initTimelineArrows();
+		initMath();
+		initPulse();
+		initBlockComments();
+		initPropertyButtons();
 
 		// 移动端筛选抽屉（§7.6：底部抽屉）。
 		var filterToggle = $( '[data-nwp-filter-toggle]' );

@@ -13,6 +13,22 @@ class Notion_WP_REST_Tools extends Notion_WP_REST_Controller {
          * 注册路由。
          */
         public function register_routes() {
+                // 书签元数据（bookmark 区块编辑器抓取，F-0230）。
+                register_rest_route(
+                        $this->namespace,
+                        '/bookmark-meta',
+                        array(
+                                array(
+                                        'methods'             => WP_REST_Server::READABLE,
+                                        'callback'            => array( $this, 'bookmark_meta' ),
+                                        'permission_callback' => $this->require_read(),
+                                        'args'                => array(
+                                                'url' => array( 'required' => true, 'type' => 'string' ),
+                                        ),
+                                ),
+                        )
+                );
+
                 // 全站搜索（权限过滤，F-0736 / F-0759）。
                 register_rest_route(
                         $this->namespace,
@@ -136,6 +152,19 @@ class Notion_WP_REST_Tools extends Notion_WP_REST_Controller {
                         )
                 );
 
+                // 数据库 PDF 预览（导出中心前端用 PDF.js 渲染）。
+                register_rest_route(
+                        $this->namespace,
+                        '/pdf/(?P<id>\d+)',
+                        array(
+                                array(
+                                        'methods'             => WP_REST_Server::READABLE,
+                                        'callback'            => array( $this, 'preview_pdf' ),
+                                        'permission_callback' => $this->require_cap( 'nwp_export' ),
+                                ),
+                        )
+                );
+
                 // 统计（F-0879）。
                 register_rest_route(
                         $this->namespace,
@@ -185,6 +214,18 @@ class Notion_WP_REST_Tools extends Notion_WP_REST_Controller {
                         return $this->error( 'nwp_forbidden', __( '你没有权限编辑这篇内容。', 'notion-wp' ), 403 );
                 }
                 return true;
+        }
+
+        /**
+         * 书签元数据（og 抓取 + 7 天缓存）。
+         */
+        public function bookmark_meta( WP_REST_Request $request ) {
+                $url = esc_url_raw( (string) $request->get_param( 'url' ) );
+                if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+                        return $this->error( 'nwp_bad_request', __( '无效的链接。', 'notion-wp' ), 400 );
+                }
+                $meta = Notion_WP_Blocks::fetch_bookmark_meta( $url );
+                return $this->respond( $meta );
         }
 
         /**
@@ -595,4 +636,24 @@ class Notion_WP_REST_Tools extends Notion_WP_REST_Controller {
 
                 return $this->respond( $report );
         }
+
+	/**
+	 * 数据库 PDF 预览（二进制响应）。
+	 *
+	 * @param WP_REST_Request $request 请求.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function preview_pdf( $request ) {
+		$database_id = (int) $request['id'];
+		if ( ! get_post( $database_id ) ) {
+			return $this->error( 'nwp_not_found', __( '数据库不存在。', 'notion-wp' ), array( 'status' => 404 ) );
+		}
+		$pdf = Notion_WP_PDF::create();
+		$pdf->render_database( $database_id );
+		$binary = $pdf->output();
+		$response = new WP_REST_Response( $binary );
+		$response->header( 'Content-Type', 'application/pdf' );
+		$response->header( 'Content-Disposition', 'inline; filename="database-' . $database_id . '.pdf"' );
+		return $response;
+	}
 }

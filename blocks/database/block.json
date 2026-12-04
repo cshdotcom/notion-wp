@@ -1,22 +1,62 @@
 {
-	"$schema": "https://schemas.wp.org/trunk/block.json",
-	"apiVersion": 3,
-	"name": "notion-wp/database",
-	"title": "数据库",
-	"category": "notion-wp",
-	"icon": "database",
-	"description": "插入一个可筛选、可排序、可多视图切换的数据表。",
-	"keywords": ["database", "table", "数据库", "表格", "多维表格", "视图", "看板"],
-	"supports": { "html": false, "align": ["wide", "full"], "anchor": true },
-	"attributes": {
-		"databaseId": { "type": "number", "default": 0 },
-		"viewId": { "type": "number", "default": 0 },
-		"viewType": { "type": "string", "default": "table" },
-		"height": { "type": "string", "default": "auto" },
-		"showToolbar": { "type": "boolean", "default": true },
-		"compact": { "type": "boolean", "default": false }
-	},
-	"editorScript": "notion-wp-blocks",
-	"style": "notion-wp-frontend",
-	"render": "file:./render.php"
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "notion-wp/database",
+  "title": "数据库",
+  "category": "notion-wp",
+  "icon": "database",
+  "description": "插入一个可筛选、可排序、可多视图切换的数据表。",
+  "keywords": [
+    "database",
+    "table",
+    "数据库",
+    "表格",
+    "多维表格",
+    "视图",
+    "看板"
+  ],
+  "supports": {
+    "html": false,
+    "align": [
+      "wide",
+      "full"
+    ],
+    "anchor": true
+  },
+  "attributes": {
+    "databaseId": {
+      "type": "number",
+      "default": 0
+    },
+    "viewId": {
+      "type": "number",
+      "default": 0
+    },
+    "viewType": {
+      "type": "string",
+      "default": "table"
+    },
+    "height": {
+      "type": "string",
+      "default": "auto"
+    },
+    "showToolbar": {
+      "type": "boolean",
+      "default": true
+    },
+    "compact": {
+      "type": "boolean",
+      "default": false
+    },
+    "nwpCommentsEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpBlockId": {
+      "type": "string"
+    }
+  },
+  "editorScript": "notion-wp-blocks",
+  "style": "notion-wp-frontend",
+  "render": "file:./render.php"
 }

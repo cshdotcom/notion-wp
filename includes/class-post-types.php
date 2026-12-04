@@ -405,6 +405,16 @@ class Notion_WP_Post_Types {
          * @param string $post_type 内容类型。
          * @return int 0 表示无。
          */
+        /**
+         * 数据库 ID → 对应 CPT 名（post_type_for_database 别名，供导入器使用）。
+         *
+         * @param int $database_id 数据库.
+         * @return string
+         */
+        public static function post_type_for_database( $database_id ) {
+                return self::database_post_type( $database_id );
+        }
+
         public static function database_id_for_post_type( $post_type ) {
                 $found = get_posts(
                         array(

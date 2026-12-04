@@ -7,6 +7,7 @@
  * C5 CSV 导入 / C7 回收站 / C8 新建文章 / C9 视图隔离 / 导出 / 公式 / 汇总。
  */
 
+wp_set_current_user( 1 );
 echo "=== 1. 基础状态 ===\n";
 $cpts = Notion_WP_Post_Types::managed_post_types();
 echo "受管 CPT: " . implode( ', ', array_keys( $cpts ) ) . "\n";
@@ -175,10 +176,15 @@ assert_true( false !== strpos( $html, '官网 2.0' ), '反向链接渲染显示�
 
 echo "\n=== 7. 权限（C3 / 权限矩阵） ===\n";
 // 订阅者不能建行。
-$subscriber_id = wp_create_user( 'nwp_subscriber_test', wp_generate_password(), 'sub@example.com' );
+$subscriber_id = username_exists( 'nwp_subscriber_test' );
+if ( ! $subscriber_id ) {
+        $subscriber_id = wp_create_user( 'nwp_subscriber_test', wp_generate_password(), 'sub@example.com' );
+}
 $sub_user = get_userdata( $subscriber_id );
-$sub_user->add_role( 'subscriber' );
-assert_true( user_can( $subscriber_id, 'nwp_view_entries' ), '订阅者可查看（nwp_view_entries）' );
+if ( $sub_user && ! in_array( 'subscriber', (array) $sub_user->roles, true ) ) {
+        $sub_user->add_role( 'subscriber' );
+}
+assert_true( ! user_can( $subscriber_id, 'nwp_view_entries' ), '订阅者不可查看行（矩阵 H16：需库成员或分享令牌）' );
 assert_true( ! user_can( $subscriber_id, 'nwp_create_entry' ), '订阅者不可建行' );
 assert_true( user_can( 1, 'nwp_manage_databases' ), '管理员可管理库' );
 
@@ -240,7 +246,7 @@ assert_true( is_array( $json_data ) && count( $json_data['entries'] ) >= 5, 'JSO
 
 echo "\n=== 10. 汇总（Rollup，需关联） ===\n";
 // 建两个库：任务库 + 项目库，任务关联项目，项目汇总任务数。
-$task_db = Notion_WP_Post_Types::create_database( array( 'name' => '测试任务库', 'slug' => 'task_test', 'template' => 'task', 'author' => 1 ) );
+$task_db = Notion_WP_Post_Types::create_database( array( 'name' => '测试任务库', 'slug' => 'task_test_' . wp_rand( 1000, 9999 ), 'template' => 'task', 'author' => 1 ) );
 assert_true( ! is_wp_error( $task_db ), '创建任务库' );
 if ( is_wp_error( $task_db ) ) { echo $task_db->get_error_message() . "\n"; } else {
         echo "任务库: id={$task_db['database_id']} type={$task_db['post_type']}\n";
@@ -317,9 +323,14 @@ $missing_link = Notion_WP_Blocks::render_page_link_block( array( 'postId' => 999
 assert_true( false !== strpos( $missing_link, '内容不可用' ), '链接目标失效兜底（附录 B 文案）' );
 
 echo "\n=== 13. 通知（指派） ===\n";
-$editor_id = wp_create_user( 'nwp_editor_test', wp_generate_password(), 'editor@example.com' );
+$editor_id = username_exists( 'nwp_editor_test' );
+if ( ! $editor_id ) {
+        $editor_id = wp_create_user( 'nwp_editor_test', wp_generate_password(), 'editor@example.com' );
+}
 $editor = get_userdata( $editor_id );
-$editor->add_role( 'editor' );
+if ( $editor && ! in_array( 'editor', (array) $editor->roles, true ) ) {
+        $editor->add_role( 'editor' );
+}
 wp_set_current_user( 1 );
 $assigned = Notion_WP_Entries::create( array(
         'post_type' => 'nwp_project', 'title' => '指派测试', 'status' => 'publish',

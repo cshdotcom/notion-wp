@@ -13,6 +13,10 @@ class Notion_WP_Shortcodes {
 	 * 挂载钩子。
 	 */
 	public function register() {
+		// H15：api.shortcode 关闭 → 短代码不再渲染（显示原文）。
+		if ( ! nwp_feature_enabled( 'api.shortcode' ) ) {
+			return;
+		}
 		add_shortcode( 'nwp_database', array( $this, 'database' ) );
 		add_shortcode( 'nwp_page_link', array( $this, 'page_link' ) );
 		add_shortcode( 'nwp_field', array( $this, 'field' ) );

@@ -146,17 +146,17 @@ class Notion_WP_Entries {
 
 		update_post_meta( $post_id, '_nwp_last_editor', get_current_user_id() );
 
-		// 属性更新。
+		// 属性更新（H23：无写权限的字段被忽略并回传 ignored_fields）。
+		$ignored = array();
 		if ( isset( $args['properties'] ) && is_array( $args['properties'] ) ) {
 			$database_id = Notion_WP_Post_Types::database_id_for_post_type( $post->post_type );
 			if ( $database_id ) {
 				$registry = Notion_WP_Properties::registry( $database_id );
-				foreach ( $args['properties'] as $key => $value ) {
-					if ( isset( $registry[ $key ] ) ) {
-						$result = Notion_WP_Properties::update_value( $post_id, $registry[ $key ], $value );
-						if ( is_wp_error( $result ) ) {
-							return $result;
-						}
+				$allowed  = Notion_WP_Field_Permissions::filter_write( $args['properties'], $registry, get_current_user_id(), $ignored );
+				foreach ( $allowed as $key => $value ) {
+					$result = Notion_WP_Properties::update_value( $post_id, $registry[ $key ], $value );
+					if ( is_wp_error( $result ) ) {
+						return $result;
 					}
 				}
 			}
@@ -164,7 +164,11 @@ class Notion_WP_Entries {
 
 		self::after_write( $post_id, 'update' );
 
-		return self::serialize( $post_id );
+		$result = self::serialize( $post_id );
+		if ( ! empty( $ignored ) ) {
+			$result['ignored_fields'] = $ignored;
+		}
+		return $result;
 	}
 
 	/**
@@ -196,6 +200,8 @@ class Notion_WP_Entries {
 	 * @param string $action  create|update。
 	 */
 	public static function after_write( $post_id, $action = 'update' ) {
+		// H28：每次成功写入递增版本号（乐观锁）。
+		update_post_meta( (int) $post_id, '_nwp_version', (int) get_post_meta( (int) $post_id, '_nwp_version', true ) + 1 );
 		$post_type   = get_post_type( $post_id );
 		$database_id = Notion_WP_Post_Types::database_id_for_post_type( $post_type );
 		if ( ! $database_id ) {

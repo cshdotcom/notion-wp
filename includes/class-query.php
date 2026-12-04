@@ -42,7 +42,25 @@ class Notion_WP_Query {
                         return new WP_Error( 'nwp_not_found', __( '数据库不存在。', 'notion-wp' ), array( 'status' => 404 ) );
                 }
 
+                // H22 记录级：无库访问权直接 404（不暴露库是否存在）。
+                if ( ! Notion_WP_Members::can_view( $database_id ) ) {
+                        return new WP_Error( 'nwp_not_found', __( '数据库不存在。', 'notion-wp' ), array( 'status' => 404 ) );
+                }
+
                 $registry = Notion_WP_Properties::registry( $database_id );
+                // H23 字段级：无权字段不可筛选/排序（防二分法猜值）。
+                if ( ! empty( $args['filters'] ) && is_array( $args['filters'] ) ) {
+                        $args['filters'] = Notion_WP_Field_Permissions::guard_filter_tree( $args['filters'], $registry, get_current_user_id() );
+                }
+                if ( ! empty( $args['sorts'] ) && is_array( $args['sorts'] ) ) {
+                        $args['sorts'] = array_values( array_filter(
+                                $args['sorts'],
+                                static function ( $sort ) use ( $registry ) {
+                                        $key = isset( $sort['key'] ) ? $sort['key'] : '';
+                                        return '' === $key || ! isset( $registry[ $key ] ) || Notion_WP_Field_Permissions::can_filter( $registry[ $key ], get_current_user_id() );
+                                }
+                        ) );
+                }
                 $per_page = max( 1, min( 100, isset( $args['per_page'] ) ? (int) $args['per_page'] : 20 ) );
                 $page     = max( 1, isset( $args['page'] ) ? (int) $args['page'] : 1 );
                 $search   = isset( $args['search'] ) ? trim( (string) $args['search'] ) : '';
@@ -577,22 +595,34 @@ class Notion_WP_Query {
          */
         protected static function search_ids( $search, $post_type, $registry ) {
                 global $wpdb;
-                $like = '%' . $wpdb->esc_like( $search ) . '%';
 
-                // 标题 + 正文。
-                $ids = $wpdb->get_col(
+                // 拼音展开：'xm' / 'xiangmu' 命中 '项目'（__py: 索引行，F-0600）。
+                $terms = Notion_WP_Pinyin::search_terms( $search );
+                $likes = array();
+                foreach ( $terms as $term ) {
+                        $likes[] = '%' . $wpdb->esc_like( $term ) . '%';
+                }
+                if ( empty( $likes ) ) {
+                        $likes[] = '%' . $wpdb->esc_like( (string) $search ) . '%';
+                }
+
+                $ids = array();
+
+                // 标题 + 正文（首个词即可；多词在调用方以 AND 组合过滤）。
+                $title_ids = $wpdb->get_col(
                         $wpdb->prepare(
                                 "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND (post_title LIKE %s OR post_content LIKE %s)",
                                 $post_type,
-                                $like,
-                                $like
+                                $likes[0],
+                                $likes[0]
                         )
                 );
-                $ids = array_map( 'intval', (array) $ids );
+                $ids = array_map( 'intval', (array) $title_ids );
 
-                // 可搜属性（文本类走索引）。
+                // 可搜属性（文本类 + 拼音行都在索引里，全局 LIKE 一次命中）。
                 $index = Notion_WP_Install::table( 'nwp_index' );
-                $meta_ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT post_id FROM {$index} WHERE value_text LIKE %s", $like ) );
+                $sql = "SELECT DISTINCT post_id FROM {$index} WHERE value_text LIKE " . implode( ' OR value_text LIKE ', array_fill( 0, count( $likes ), '%s' ) );
+                $meta_ids = $wpdb->get_col( $wpdb->prepare( $sql, $likes ) );
                 $ids      = array_unique( array_merge( $ids, array_map( 'intval', (array) $meta_ids ) ) );
 
                 return array_values( array_filter( $ids ) );

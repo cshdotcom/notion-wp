@@ -76,6 +76,20 @@ class Notion_WP_Index_Table {
                                 case 'unique_id':
                                         if ( is_string( $value ) && '' !== $value ) {
                                                 $rows[] = array( $post_id, $key, mb_substr( $value, 0, 191 ), null, null, null );
+                                                // 拼音行（__py: 前缀）：全拼 + 缩写，仅参与全局 LIKE（F-0600）。
+                                                $py = Notion_WP_Pinyin::index_payload( $value );
+                                                if ( '' !== $py ) {
+                                                        $rows[] = array( $post_id, '__py:' . $key, $py, null, null, null );
+                                                }
+                                        }
+                                        break;
+                                case 'location':
+                                        if ( is_array( $value ) && ! empty( $value['address'] ) ) {
+                                                $rows[] = array( $post_id, $key, mb_substr( $value['address'], 0, 191 ), null, null, null );
+                                                $py = Notion_WP_Pinyin::index_payload( $value['address'] );
+                                                if ( '' !== $py ) {
+                                                        $rows[] = array( $post_id, '__py:' . $key, $py, null, null, null );
+                                                }
                                         }
                                         break;
                                 case 'number':
@@ -132,6 +146,13 @@ class Notion_WP_Index_Table {
                         }
                 }
 
+                // 标题拼音（核心搜索 / 视图搜索都能命中）。
+                $title = (string) get_post_field( 'post_title', $post_id );
+                $title_py = Notion_WP_Pinyin::index_payload( $title );
+                if ( '' !== $title_py ) {
+                        $rows[] = array( $post_id, '__py:title', $title_py, null, null, null );
+                }
+
                 foreach ( $rows as $row ) {
                         $wpdb->insert(
                                 $table,
@@ -165,9 +186,16 @@ class Notion_WP_Index_Table {
          */
         public function clean_property( $property_key, $database_id ) {
                 global $wpdb;
+                $key = sanitize_key( (string) $property_key );
                 $wpdb->delete(
                         Notion_WP_Install::table( 'nwp_index' ),
-                        array( 'property_key' => sanitize_key( (string) $property_key ) ),
+                        array( 'property_key' => $key ),
+                        array( '%s' )
+                );
+                // 拼音影子行一并清理。
+                $wpdb->delete(
+                        Notion_WP_Install::table( 'nwp_index' ),
+                        array( 'property_key' => '__py:' . $key ),
                         array( '%s' )
                 );
         }

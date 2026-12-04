@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "notion-wp/math",
+  "title": "公式",
+  "category": "notion-wp",
+  "description": "LaTeX 数学公式（KaTeX 本地打包，无 CDN，打印/复制友好）。",
+  "keywords": [
+    "math",
+    "formula",
+    "latex",
+    "katex",
+    "公式",
+    "数学"
+  ],
+  "textdomain": "notion-wp",
+  "attributes": {
+    "expression": {
+      "type": "string",
+      "default": ""
+    },
+    "display": {
+      "type": "boolean",
+      "default": true
+    },
+    "source": {
+      "type": "string",
+      "default": ""
+    },
+    "nwpCommentsEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpBlockId": {
+      "type": "string"
+    }
+  },
+  "supports": {
+    "anchor": true,
+    "customClassName": true,
+    "align": [
+      "wide",
+      "full"
+    ]
+  },
+  "example": {
+    "attributes": {
+      "expression": "e^{i\\pi} + 1 = 0",
+      "display": true
+    }
+  },
+  "render": "file:./render.php"
+}

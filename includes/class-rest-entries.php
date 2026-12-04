@@ -321,6 +321,35 @@ class Notion_WP_REST_Entries extends Notion_WP_REST_Controller {
                         $args['properties'] = (array) $request->get_param( 'properties' );
                 }
 
+                // H28 乐观锁：请求携带 version 时与服务端比对，不一致 409（禁止静默覆盖）。
+                $client_version = $request->get_param( 'version' );
+                if ( null !== $client_version && '' !== $client_version ) {
+                        $server_version = (int) get_post_meta( $post_id, '_nwp_version', true );
+                        if ( $server_version && (int) $client_version !== $server_version ) {
+                                return $this->error(
+                                        'nwp_conflict',
+                                        __( '内容已被他人更新（版本不一致）。请刷新后重试，或携带 force 强制覆盖。', 'notion-wp' ),
+                                        409,
+                                        array( 'server_version' => $server_version, 'client_version' => (int) $client_version )
+                                );
+                        }
+                }
+
+                // 编辑锁（协作层）：他人 60 秒内活跃且未携带 force → 409 提示。
+                $gate = apply_filters(
+                        'nwp_entry_pre_update',
+                        array( 'post_id' => $post_id ),
+                        array(
+                                'post_id' => $post_id,
+                                'force'   => ! empty( $request->get_param( 'force' ) ),
+                        )
+                );
+                if ( is_wp_error( $gate ) ) {
+                        $status = $gate->get_error_data();
+                        $status = is_array( $status ) && isset( $status['status'] ) ? $status['status'] : 409;
+                        return $this->error( $gate->get_error_code(), $gate->get_error_message(), $status );
+                }
+
                 $result = Notion_WP_Entries::update( $post_id, $args );
                 if ( is_wp_error( $result ) ) {
                         $status = $result->get_error_data();
@@ -414,6 +443,9 @@ class Notion_WP_REST_Entries extends Notion_WP_REST_Controller {
 
                         $results[] = $item;
                 }
+
+                // H16.7/H27.2：批量写操作逐条校验后落审计。
+                Notion_WP_Permissions::audit( 'bulk_update', 'entries', 0, array( 'ok' => $ok, 'failed' => $failed ) );
 
                 return $this->respond(
                         array(

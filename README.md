@@ -2,9 +2,9 @@
 
 > 用 WordPress 自己的内容，做 Notion 式的组织：给文章和页面加属性，用多种视图查看，在编辑器里两下完成链接、建库、建文章。
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue)]() [![WP](https://img.shields.io/badge/WordPress-6.4%2B-blue)]() [![PHP](https://img.shields.io/badge/PHP-7.4%2B-blue)]() [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-green)]() [![Tests](https://img.shields.io/badge/tests-110%20passing-brightgreen)]()
+[![Version](https://img.shields.io/badge/version-2.0.0-blue)]() [![WP](https://img.shields.io/badge/WordPress-6.4%2B-blue)]() [![PHP](https://img.shields.io/badge/PHP-7.4%2B-blue)]() [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-green)]() [![Tests](https://img.shields.io/badge/tests-283%20passing-brightgreen)]()
 
-基于 1000 项功能研究（`docs/notion-research-prompt.md`，F-0001~F-1000）与完整施工规格开发：**全部 P0、全部 P1，以及 60+ 项 P2 已实现**，P3（付费/企业治理/实时协同等）按需求文档明确不做。覆盖明细见 `docs/FEATURE-COVERAGE.md`，测试结果见 `docs/VALIDATION-REPORT.md`。
+基于 1000 项功能研究（`docs/notion-research-prompt.md`，F-0001~F-1000）与完整施工规格开发：**全部 P0、全部 P1、全部 P2，以及实时协作/白板等 P3 已实现**（2.0 新增地图、甘特依赖、拼音、DOCX、PDF、分片上传、成员/字段权限、60 区块）。覆盖明细见 `docs/FEATURE-COVERAGE.md`，测试结果见 `docs/VALIDATION-REPORT.md`。
 
 ## 它是什么
 
@@ -23,6 +23,25 @@ cd wp-content/plugins && git clone https://github.com/cshdotcom/notion-wp.git
 #    - 编辑器输入 /database 插入数据库区块，输入 [[ 搜索并链接站内页面
 ```
 
+## 2.0 新增（v2.0.0）
+
+- **地图视图**：Leaflet 1.9.4 本地打包，标记聚合、点击弹窗、按需加载。
+- **甘特依赖箭头**：时间轴 SVG 覆盖层，按行条几何计算直角折线与箭头。
+- **拼音搜索索引**：`项目 → xiangmu`、`项目计划 → xmjh`，索引载荷 = 全拼 + 缩写。
+- **DOCX 导入**：标题/列表/表格/图片/分页符/超链接/粗体，转 Gutenberg 区块。
+- **PDF 导出**：自研 PDF 生成器，Noto 中文 TTF 子集，表格/标题/页脚。
+- **实时协作 / 白板**：Heartbeat 在线状态、区块评论、解决/重开、白板 5 秒轮询同步、乐观锁。
+- **分片上传**：init/分片/complete/status/abort，断点续传、秒传、哈希校验、限流、清理。
+- **库成员与字段权限**：owner/editor/commenter/viewer；字段 read_roles/write_roles，REST/列表/导出裁剪。
+- **分享令牌**：read/comment/download，过期、次数、密码、referer、撤销、noindex、审计。
+- **页面工具**：锁定、复制、归档、回收站、修订比较与恢复。
+- **60 个区块**：Notion 风格内容块 + 工作流模板块，目录驱动 InspectorControls。
+- **242 个功能开关**：A~U 域全覆盖，后台分组面板、修改记录、恢复默认。
+- **全格式导入**：CSV/TSV/JSON/MD/HTML/DOCX/XLSX/ODS/WXR/RSS/OPML/Notion ZIP/TXT。
+- **六种导出**：CSV/Markdown/JSON/HTML/PDF/DOCX。
+- **WordPress 深度集成**：25+ 钩子、隐私导出/擦除、cron、对象存储、后台队列、用户偏好。
+- **后台 9 个面板**：回收站、修订、审计、Webhook、模板、导入中心、导出中心、分享、健康检查。
+
 ## 功能总览
 
 ### 数据库与属性
@@ -31,7 +50,7 @@ cd wp-content/plugins && git clone https://github.com/cshdotcom/notion-wp.git
 - **21 种属性类型**：标题、文本、数字（千分位 / 百分比 / 货币 / 进度条）、单选、多选、状态（待办/进行中/完成分组）、日期（含区间）、人员、文件、复选框、URL、邮箱、电话、公式、关联（双向 + 反向索引）、汇总 Rollup、创建时间/人、最后编辑时间/人、唯一 ID（数据库原子自增，如 `PROJ-001`）。
 - **中文属性名自动转语义 key**：状态 → `nwp_status`、负责人 → `nwp_owner`（字典可扩展），避免乱码 meta key。
 
-### 8 种视图
+### 11 种视图
 
 | 视图 | 关键交互 |
 |---|---|

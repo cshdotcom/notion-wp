@@ -166,6 +166,59 @@ class Notion_WP_Exporter {
 	/**
 	 * 导出为 JSON（迁移格式，含库配置，F-0853 / F-0858）。
 	 */
+	/**
+	 * 导出为完整 HTML 页面（含内联 CSS，可直接打印/存档）。
+	 *
+	 * @param int $database_id 库。
+	 * @param int $view_id     视图。
+	 * @return string
+	 */
+	public static function to_html( $database_id, $view_id = 0 ) {
+		$data = self::collect( $database_id, $view_id );
+		if ( is_wp_error( $data ) ) {
+			return '<p>' . esc_html( $data->get_error_message() ) . '</p>';
+		}
+		$database = get_post( $database_id );
+		$registry = $data['registry'];
+		$columns  = $data['columns'];
+		$title    = $database ? $database->post_title : __( '数据库', 'notion-wp' );
+		$rows     = array();
+		foreach ( $data['posts'] as $post ) {
+			$row = array( 'title' => get_the_title( $post ) );
+			foreach ( $columns as $key ) {
+				if ( 'title' === $key || ! isset( $registry[ $key ] ) ) {
+					continue;
+				}
+				$row[ $key ] = Notion_WP_Properties::plain_value( Notion_WP_Properties::get_value( $post->ID, $registry[ $key ] ), $registry[ $key ] );
+			}
+			$rows[] = $row;
+		}
+		ob_start();
+		echo '<!DOCTYPE html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>' . esc_html( $title ) . '</title>';
+		echo '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;margin:32px;color:#1f2226}h1{font-size:24px;margin:0 0 16px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d9d9d9;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f5f5f4}tr:nth-child(even) td{background:#fafafa}.meta{color:#666;font-size:12px;margin-bottom:16px}</style>';
+		echo '</head><body><h1>' . esc_html( $title ) . '</h1><p class="meta">' . esc_html( sprintf( __( '导出于 %1$s · 共 %2$d 行', 'notion-wp' ), current_time( 'Y-m-d H:i' ), count( $rows ) ) ) . '</p>';
+		echo '<table><thead><tr><th>' . esc_html__( '标题', 'notion-wp' ) . '</th>';
+		foreach ( $columns as $key ) {
+			if ( 'title' === $key || ! isset( $registry[ $key ] ) ) {
+				continue;
+			}
+			echo '<th>' . esc_html( $registry[ $key ]['label'] ) . '</th>';
+		}
+		echo '</tr></thead><tbody>';
+		foreach ( $rows as $row ) {
+			echo '<tr><td>' . esc_html( $row['title'] ) . '</td>';
+			foreach ( $columns as $key ) {
+				if ( 'title' === $key || ! isset( $registry[ $key ] ) ) {
+					continue;
+				}
+				echo '<td>' . esc_html( isset( $row[ $key ] ) ? (string) $row[ $key ] : '' ) . '</td>';
+			}
+			echo '</tr>';
+		}
+		echo '</tbody></table></body></html>';
+		return (string) ob_get_clean();
+	}
+
 	public static function to_json( $database_id ) {
 		$data = self::collect( $database_id, 0, false );
 		if ( is_wp_error( $data ) ) {

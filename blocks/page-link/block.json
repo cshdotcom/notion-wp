@@ -1,23 +1,61 @@
 {
-	"$schema": "https://schemas.wp.org/trunk/block.json",
-	"apiVersion": 3,
-	"name": "notion-wp/page-link",
-	"title": "页面链接",
-	"category": "notion-wp",
-	"icon": "admin-links",
-	"description": "链接站内页面或文章，保存 post ID，标题变更后自动更新。",
-	"keywords": ["link", "page", "链接", "页面", "内链", "提及"],
-	"supports": { "html": false, "anchor": true },
-	"attributes": {
-		"postId": { "type": "number", "default": 0 },
-		"titleSnapshot": { "type": "string", "default": "" },
-		"variant": { "type": "string", "default": "inline" },
-		"showIcon": { "type": "boolean", "default": true },
-		"showDescription": { "type": "boolean", "default": false },
-		"target": { "type": "string", "default": "_self" },
-		"rel": { "type": "string", "default": "" }
-	},
-	"editorScript": "notion-wp-blocks",
-	"style": "notion-wp-frontend",
-	"render": "file:./render.php"
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "notion-wp/page-link",
+  "title": "页面链接",
+  "category": "notion-wp",
+  "icon": "admin-links",
+  "description": "链接站内页面或文章，保存 post ID，标题变更后自动更新。",
+  "keywords": [
+    "link",
+    "page",
+    "链接",
+    "页面",
+    "内链",
+    "提及"
+  ],
+  "supports": {
+    "html": false,
+    "anchor": true
+  },
+  "attributes": {
+    "postId": {
+      "type": "number",
+      "default": 0
+    },
+    "titleSnapshot": {
+      "type": "string",
+      "default": ""
+    },
+    "variant": {
+      "type": "string",
+      "default": "inline"
+    },
+    "showIcon": {
+      "type": "boolean",
+      "default": true
+    },
+    "showDescription": {
+      "type": "boolean",
+      "default": false
+    },
+    "target": {
+      "type": "string",
+      "default": "_self"
+    },
+    "rel": {
+      "type": "string",
+      "default": ""
+    },
+    "nwpCommentsEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpBlockId": {
+      "type": "string"
+    }
+  },
+  "editorScript": "notion-wp-blocks",
+  "style": "notion-wp-frontend",
+  "render": "file:./render.php"
 }

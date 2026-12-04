@@ -17,7 +17,7 @@ class Notion_WP_Install {
          * @return string[]
          */
         public static function table_keys() {
-                return array( 'nwp_views', 'nwp_index', 'nwp_relations', 'nwp_notifications', 'nwp_counters', 'nwp_templates' );
+                return array( 'nwp_views', 'nwp_index', 'nwp_relations', 'nwp_notifications', 'nwp_counters', 'nwp_templates', 'nwp_presence', 'nwp_audit_log', 'nwp_upload_sessions', 'nwp_upload_hash_index', 'nwp_db_members', 'nwp_rate_limits', 'nwp_job_queue', 'nwp_webhook_events' );
         }
 
         /**
@@ -43,12 +43,14 @@ class Notion_WP_Install {
                                 switch_to_blog( (int) $site_id );
                                 self::create_tables();
                                 Notion_WP_Permissions::grant_capabilities();
+                                Notion_WP_Permissions::reconcile_capabilities();
                                 self::seed_defaults( false );
                                 restore_current_blog();
                         }
                 } else {
                         self::create_tables();
                         Notion_WP_Permissions::grant_capabilities();
+                        Notion_WP_Permissions::reconcile_capabilities();
                         self::seed_defaults( true );
                 }
 
@@ -157,6 +159,92 @@ class Notion_WP_Install {
                         PRIMARY KEY  (name)
                 ) {$charset_collate};";
 
+                // 在线状态表（协作层，2.0.0 新增）。
+                $sql[] = "CREATE TABLE {$prefix}nwp_presence (
+                        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                        post_id BIGINT UNSIGNED NOT NULL,
+                        user_id BIGINT UNSIGNED NOT NULL,
+                        mode VARCHAR(16) NOT NULL DEFAULT 'view',
+                        last_seen DATETIME NOT NULL,
+                        PRIMARY KEY  (id),
+                        UNIQUE KEY user_post (user_id, post_id),
+                        KEY post_id (post_id),
+                        KEY last_seen (last_seen)
+                ) {$charset_collate};";
+
+                // 审计日志表（附录 H16.7：开关/结构/批量删除，保留 90 天）。
+                $sql[] = "CREATE TABLE {$prefix}nwp_audit_log (
+                        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                        user_id BIGINT UNSIGNED NOT NULL,
+                        action VARCHAR(64) NOT NULL,
+                        object_type VARCHAR(32) NOT NULL,
+                        object_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+                        detail LONGTEXT NULL,
+                        ip VARCHAR(45) NULL,
+                        created_at DATETIME NOT NULL,
+                        PRIMARY KEY  (id),
+                        KEY user_action (user_id, action),
+                        KEY object (object_type, object_id),
+                        KEY created_at (created_at)
+                ) {$charset_collate};";
+
+                // 库成员表（附录 H22 记录级权限）。
+                $sql[] = "CREATE TABLE {$prefix}nwp_db_members (
+                        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                        database_id BIGINT UNSIGNED NOT NULL,
+                        user_id BIGINT UNSIGNED NOT NULL,
+                        role VARCHAR(32) NOT NULL DEFAULT 'viewer',
+                        created_at DATETIME NOT NULL,
+                        PRIMARY KEY  (id),
+                        UNIQUE KEY db_user (database_id, user_id),
+                        KEY user_id (user_id),
+                        KEY role (role)
+                ) {$charset_collate};";
+
+                // 限流表（REST / 上传 / 评论；按桶聚合，按小时清理）。
+                $sql[] = "CREATE TABLE {$prefix}nwp_rate_limits (
+                        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                        bucket VARCHAR(191) NOT NULL,
+                        identifier VARCHAR(191) NOT NULL,
+                        hits INT UNSIGNED NOT NULL DEFAULT 0,
+                        window_start DATETIME NOT NULL,
+                        PRIMARY KEY  (id),
+                        UNIQUE KEY bucket_id (bucket, identifier),
+                        KEY window_start (window_start)
+                ) {$charset_collate};";
+
+                // 后台任务队列（导入/导出/合并/清理；长任务不阻塞请求）。
+                $sql[] = "CREATE TABLE {$prefix}nwp_job_queue (
+                        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                        type VARCHAR(64) NOT NULL,
+                        payload LONGTEXT NULL,
+                        status VARCHAR(16) NOT NULL DEFAULT 'pending',
+                        attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                        max_attempts TINYINT UNSIGNED NOT NULL DEFAULT 3,
+                        scheduled_at DATETIME NOT NULL,
+                        started_at DATETIME NULL,
+                        finished_at DATETIME NULL,
+                        result LONGTEXT NULL,
+                        PRIMARY KEY  (id),
+                        KEY status_sched (status, scheduled_at),
+                        KEY type (type)
+                ) {$charset_collate};";
+
+                // Webhook 事件表（出站重试与审计）。
+                $sql[] = "CREATE TABLE {$prefix}nwp_webhook_events (
+                        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                        event VARCHAR(64) NOT NULL,
+                        target_url TEXT NOT NULL,
+                        payload LONGTEXT NULL,
+                        response_code INT NULL,
+                        attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                        status VARCHAR(16) NOT NULL DEFAULT 'pending',
+                        created_at DATETIME NOT NULL,
+                        PRIMARY KEY  (id),
+                        KEY status (status),
+                        KEY event (event)
+                ) {$charset_collate};";
+
                 // 模板表（附录 A）。
                 $sql[] = "CREATE TABLE {$prefix}nwp_templates (
                         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -174,6 +262,16 @@ class Notion_WP_Install {
 
                 foreach ( $sql as $statement ) {
                         dbDelta( $statement );
+                }
+
+                // 分片上传两表（规格第二部分 §9/§14；独立类维护 schema）。
+                foreach ( Notion_WP_Upload_Sessions::schema() as $statement ) {
+                        dbDelta( $statement );
+                }
+
+                // 分片上传清理任务（§15：每小时；幂等）。
+                if ( ! wp_next_scheduled( 'nwp_upload_gc' ) ) {
+                        wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'nwp_upload_gc' );
                 }
 
                 update_option( 'notion_wp_db_version', NOTION_WP_DB_VERSION, false );
@@ -243,8 +341,16 @@ class Notion_WP_Install {
         public static function upgrade( $from ) {
                 // 重建表结构（dbDelta 幂等，可安全重复执行）。
                 self::create_tables();
+                Notion_WP_Permissions::grant_capabilities();
+                Notion_WP_Permissions::reconcile_capabilities();
 
-                // 1.0.0 之前无历史版本；后续迁移在此按版本号顺序追加。
+                // 1.x → 2.0.0：拼音索引行是新搜索形态，需要重建索引；
+                // nwp_presence 由 create_tables 幂等创建。
+                if ( version_compare( $from, '2.0.0', '<' ) ) {
+                    Notion_WP_Index_Table::rebuild( false, 100, 0 );
+                    wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', 'nwp_audit_gc' );
+                }
+
                 update_option( 'notion_wp_db_version', NOTION_WP_DB_VERSION, false );
 
                 /**

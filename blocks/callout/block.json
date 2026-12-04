@@ -1,21 +1,56 @@
 {
-	"$schema": "https://schemas.wp.org/trunk/block.json",
-	"apiVersion": 3,
-	"name": "notion-wp/callout",
-	"title": "提示块",
-	"category": "notion-wp",
-	"icon": "format-aside",
-	"description": "带图标与色调的提示内容，支持折叠。",
-	"keywords": ["callout", "notice", "提示", "提醒", "注意"],
-	"supports": { "html": false, "anchor": true, "color": { "text": true, "background": true } },
-	"attributes": {
-		"icon": { "type": "string", "default": "💡" },
-		"tone": { "type": "string", "default": "info" },
-		"title": { "type": "string", "default": "" },
-		"collapsible": { "type": "boolean", "default": false },
-		"defaultOpen": { "type": "boolean", "default": true }
-	},
-	"editorScript": "notion-wp-blocks",
-	"style": "notion-wp-frontend",
-	"render": "file:./render.php"
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "notion-wp/callout",
+  "title": "提示块",
+  "category": "notion-wp",
+  "icon": "format-aside",
+  "description": "带图标与色调的提示内容，支持折叠。",
+  "keywords": [
+    "callout",
+    "notice",
+    "提示",
+    "提醒",
+    "注意"
+  ],
+  "supports": {
+    "html": false,
+    "anchor": true,
+    "color": {
+      "text": true,
+      "background": true
+    }
+  },
+  "attributes": {
+    "icon": {
+      "type": "string",
+      "default": "💡"
+    },
+    "tone": {
+      "type": "string",
+      "default": "info"
+    },
+    "title": {
+      "type": "string",
+      "default": ""
+    },
+    "collapsible": {
+      "type": "boolean",
+      "default": false
+    },
+    "defaultOpen": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpCommentsEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpBlockId": {
+      "type": "string"
+    }
+  },
+  "editorScript": "notion-wp-blocks",
+  "style": "notion-wp-frontend",
+  "render": "file:./render.php"
 }

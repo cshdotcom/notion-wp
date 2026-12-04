@@ -4,7 +4,7 @@ Tags: database, notion, table, views, kanban, calendar, custom fields, block edi
 Requires at least: 6.4
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 2.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,14 +18,14 @@ Notion WP 把「数据库 / 多维表格」带进 WordPress：行即文章，属
 
 * **数据库**：三步向导建库（项目 / 任务 / 客户 / 内容日历 / 读书清单 / 会议 / 自定义模板），行即 post，支持复用现有文章类型（给「文章」加属性也可以）。
 * **属性（20+ 类型）**：标题、文本、数字（千分位/百分比/货币/进度条）、单选、多选、状态（待办/进行中/完成三组）、日期（含区间）、人员、文件、复选框、链接、邮箱、电话、公式、关联（双向）、汇总（Rollup）、创建/编辑时间与人、唯一 ID（原子自增）。
-* **8 种视图**：表格、看板（拖拽改状态）、列表、画廊、日历（拖拽改日期、翻月）、时间轴（甘特条 + 今天线）、表单（蜜罐防垃圾、默认建草稿）、图表（纯 SVG 柱状/环图）。
+* **11 种视图**：表格、看板（拖拽改状态）、列表、画廊、日历（拖拽改日期、翻月）、时间轴/甘特（依赖箭头 + 今天线）、表单（蜜罐防垃圾）、图表（SVG + Chart.js 增强）、地图（Leaflet 标记聚合）、仪表盘（统计卡 + 状态分布）。
 * **筛选与排序**：按类型提供操作符（包含 / 大于 / 早于 / 是我……），AND/OR 条件组，临时筛选不落库，排序走索引表 + ID 兜底分页稳定。
-* **7 个编辑器区块**：数据库、页面链接（存 post ID，标题实时更新）、提示块、目录（服务端扫标题）、面包屑、模板按钮、待办（勾选状态持久化，游客仅本机）。
+* **60 个编辑器区块**：数据库、页面链接、提示块、目录、面包屑、模板按钮、待办、书签、公式、白板；2.0 新增 Notion 风格内容块（标题/折叠/引用/代码/分栏/按钮/图片/图集/文件/音视频/嵌入/页面嵌入/时间线/卡片网格/分步/进度/徽标/首屏/统计/FAQ/价格/评价/图标/封面/同步块/图表）与工作流模板块（会议记录/更新日志/路线图/决策记录/团队名册/OKR/复盘/SWOT/用户画像/用户故事/缺陷报告/发布清单/入职指引/SOP/术语表/脚注/相关页面/最近文章/作者卡片/阅读进度）。
 * **编辑器集成**：`[[` 自动补全插入内链；内容属性侧边栏（内联编辑）；发布前检查（空标题拦截）；命令面板 Cmd+K；快速新建两步成稿。
 * **反向链接**：保存时解析页面链接与内链，详情页显示「被以下内容引用」（权限过滤）。
 * **REST API**：`/wp-json/notion-wp/v1` 共 30+ 端点，全部带 permission_callback，错误结构统一（附录 F4），批量 207 逐条报告。
-* **权限**：15 项能力（nwp_*）+ 六角色权限矩阵 + 行级可见性（指定用户/角色）+ 字段级 cap 裁剪。
-* **导入导出**：CSV（UTF-8 BOM、GBK 自动识别、分隔符嗅探、字段映射、逐行错误报告、断点续跑）、Markdown（front matter → 属性）、JSON 备份。
+* **权限**：15+ 项能力（nwp_*）+ 六角色权限矩阵 + 库成员（owner/editor/commenter/viewer）+ 字段级 read_roles/write_roles 裁剪 + 分享令牌（过期/次数/密码/referer/撤销）。
+* **导入导出**：CSV/TSV/JSON/Markdown/HTML/DOCX/XLSX/ODS/WXR/RSS/OPML/Notion ZIP/TXT 导入；CSV/Markdown/JSON/HTML/PDF/DOCX 导出；分片上传（断点续传/秒传/哈希校验）。
 * **公式引擎**：prop() / if / ifs / 算术 / 字符串 / 日期 / 列表共 40+ 函数，环检测、步数上限、错误不白屏。
 * **集成**：WP-CLI（`wp nwp db list|create|delete`、`wp nwp index rebuild`、`wp nwp cache flush`）、Webhook（HMAC 签名）、ICS 日历订阅、短代码（`[nwp_database]` 等 4 个）、模板标签（`nwp_get_field()` 等）、AI 可选模块（BYOK，未配置时优雅降级）。
 

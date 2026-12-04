@@ -1,22 +1,58 @@
 {
-	"$schema": "https://schemas.wp.org/trunk/block.json",
-	"apiVersion": 3,
-	"name": "notion-wp/todo",
-	"title": "待办",
-	"category": "notion-wp",
-	"icon": "yes-alt",
-	"description": "可勾选的待办事项，勾选状态持久保存。",
-	"keywords": ["todo", "task", "checkbox", "待办", "任务", "清单"],
-	"supports": { "html": false, "anchor": true, "reusable": true },
-	"attributes": {
-		"id": { "type": "string", "default": "" },
-		"text": { "type": "string", "default": "" },
-		"checked": { "type": "boolean", "default": false },
-		"dueDate": { "type": "string", "default": "" },
-		"assignee": { "type": "number", "default": 0 },
-		"locked": { "type": "boolean", "default": false }
-	},
-	"editorScript": "notion-wp-blocks",
-	"style": "notion-wp-frontend",
-	"render": "file:./render.php"
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "notion-wp/todo",
+  "title": "待办",
+  "category": "notion-wp",
+  "icon": "yes-alt",
+  "description": "可勾选的待办事项，勾选状态持久保存。",
+  "keywords": [
+    "todo",
+    "task",
+    "checkbox",
+    "待办",
+    "任务",
+    "清单"
+  ],
+  "supports": {
+    "html": false,
+    "anchor": true,
+    "reusable": true
+  },
+  "attributes": {
+    "id": {
+      "type": "string",
+      "default": ""
+    },
+    "text": {
+      "type": "string",
+      "default": ""
+    },
+    "checked": {
+      "type": "boolean",
+      "default": false
+    },
+    "dueDate": {
+      "type": "string",
+      "default": ""
+    },
+    "assignee": {
+      "type": "number",
+      "default": 0
+    },
+    "locked": {
+      "type": "boolean",
+      "default": false
+    },
+    "nwpCommentsEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpBlockId": {
+      "type": "string"
+    }
+  },
+  "editorScript": "notion-wp-blocks",
+  "style": "notion-wp-frontend",
+  "render": "file:./render.php"
 }

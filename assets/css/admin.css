@@ -258,3 +258,38 @@
 	justify-content: flex-end;
 	gap: 8px;
 }
+
+/* 功能开关管理页 */
+.nwp-features-page .nwp-features-count{display:inline-block;background:#2563eb;color:#fff;border-radius:10px;font-size:12px;padding:1px 10px;vertical-align:3px}
+.nwp-feature-domain{margin:16px 0;padding:12px 16px}
+.nwp-feature-domain h2{margin:2px 0 8px;font-size:15px}
+.nwp-off{color:#b91c1c;font-weight:600}
+.nwp-locked{font-size:12px}
+.nwp-location-pair{display:flex;gap:8px;margin-top:4px}
+.nwp-location-pair input{max-width:130px}
+
+/* 编辑器存在感横幅（admin 也复用） */
+.nwp-presence-banner{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#f0f9ff;border-bottom:1px solid #bae6fd;font-size:12px;flex-wrap:wrap}
+.nwp-presence-user{display:inline-flex;align-items:center;gap:4px}
+.nwp-presence-user img{width:20px;height:20px;border-radius:50%}
+.nwp-presence-hint{color:#0369a1}
+
+/* ===== 上传中心（分片上传；规格第二部分 §17） ===== */
+.nwp-upload-dropzone{border:2px dashed #a3a3a3;border-radius:8px;padding:36px 24px;text-align:center;cursor:pointer;background:#fafafa;transition:border-color .15s,background .15s;outline:none;margin-top:16px}
+.nwp-upload-dropzone:hover,.nwp-upload-dropzone:focus{border-color:#2271b1;background:#f0f6fc}
+.nwp-upload-dropzone.is-dragover{border-color:#2271b1;background:#e7f1f9}
+.nwp-upload-dropzone-title{font-size:14px;font-weight:600;margin:0 0 6px}
+.nwp-upload-queue{margin-top:16px}
+.nwp-upload-item{border:1px solid #dcdcde;border-radius:6px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.nwp-upload-item.is-done{border-color:#00a32a;background:#f0fdf4}
+.nwp-upload-item.is-failed{border-color:#d63638;background:#fdf4f4}
+.nwp-upload-item-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nwp-upload-item-name{font-weight:600;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nwp-upload-item-size{color:#666;font-size:12px}
+.nwp-upload-item-state{font-size:12px;color:#2271b1;margin-left:auto}
+.nwp-upload-item-actions{display:inline-flex;gap:6px}
+.nwp-upload-bar{height:6px;border-radius:3px;background:#edeff0;margin:8px 0 6px;overflow:hidden}
+.nwp-upload-bar-fill{height:100%;width:0;background:#2271b1;border-radius:3px;transition:width .2s}
+.nwp-upload-item.is-done .nwp-upload-bar-fill{background:#00a32a}
+.nwp-upload-item.is-failed .nwp-upload-bar-fill{background:#d63638}
+.nwp-upload-item-msg{font-size:12px;color:#666;word-break:break-all}

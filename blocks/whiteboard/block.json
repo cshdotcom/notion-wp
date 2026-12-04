@@ -1,0 +1,63 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "notion-wp/whiteboard",
+  "title": "白板",
+  "category": "notion-wp",
+  "description": "自由画布：便签、图形、手绘、连接线、文字，保存为矢量数据（服务端渲染为 SVG）。",
+  "keywords": [
+    "whiteboard",
+    "canvas",
+    "sticky",
+    "白板",
+    "便签",
+    "画板",
+    "脑图"
+  ],
+  "textdomain": "notion-wp",
+  "attributes": {
+    "data": {
+      "type": "string",
+      "default": ""
+    },
+    "width": {
+      "type": "number",
+      "default": 1200
+    },
+    "height": {
+      "type": "number",
+      "default": 720
+    },
+    "background": {
+      "type": "string",
+      "default": "grid"
+    },
+    "readonly": {
+      "type": "boolean",
+      "default": false
+    },
+    "nwpCommentsEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpBlockId": {
+      "type": "string"
+    }
+  },
+  "supports": {
+    "anchor": true,
+    "customClassName": true,
+    "align": [
+      "wide",
+      "full"
+    ]
+  },
+  "example": {
+    "attributes": {
+      "width": 600,
+      "height": 360,
+      "data": "{\"elements\":[{\"type\":\"note\",\"x\":60,\"y\":60,\"w\":180,\"h\":120,\"color\":\"yellow\",\"text\":\"想法\"},{\"type\":\"ellipse\",\"x\":300,\"y\":90,\"w\":140,\"h\":90,\"color\":\"blue\",\"text\":\"目标\"},{\"type\":\"arrow\",\"from\":{\"id\":0,\"side\":\"right\"},\"to\":{\"id\":1,\"side\":\"left\"}}]}"
+    }
+  },
+  "render": "file:./render.php"
+}

@@ -25,6 +25,48 @@ class Notion_WP_Frontend {
                 add_action( 'admin_post_nwp_form_submit', array( $this, 'handle_form_submit' ) );
                 add_action( 'admin_post_nopriv_nwp_form_submit', array( $this, 'handle_form_submit' ) );
                 add_action( 'wp_footer', array( $this, 'floating_create_button' ) );
+                add_filter( 'body_class', array( $this, 'body_comment_state' ), 20 );
+                add_action( 'wp_footer', array( $this, 'footer_comments_overview' ), 5 );
+        }
+
+        /**
+         * H1：页面级评论状态 → body class/data（前端 JS 与样式判定）。
+         */
+        public function body_comment_state( $classes ) {
+                if ( is_singular() ) {
+                        $post = get_post();
+                        if ( $post ) {
+                                $this->_page_comments_open = nwp_feature_enabled( 'collab.comments' ) && 'open' === $post->comment_status;
+                                $classes[] = $this->_page_comments_open ? 'nwp-comments-open' : 'nwp-comments-closed';
+                        }
+                }
+                return $classes;
+        }
+
+        /**
+         * @var bool 当前页面评论是否开放。
+         */
+        public $_page_comments_open = false;
+
+        /**
+         * H6 无 JS 降级：页面底部"全部讨论"总览（含孤儿评论归组）。
+         */
+        public function footer_comments_overview() {
+                if ( ! is_singular() ) {
+                        return;
+                }
+                $post = get_post();
+                if ( ! $post || ! nwp_feature_enabled( 'collab.comments' ) ) {
+                        return;
+                }
+                // 页面级 data（前端气泡开关）。
+                printf(
+                        '<script type="application/json" id="nwp-page-comments" data-nwp-page-comments="%d"></script>',
+                        $this->_page_comments_open ? 1 : 0
+                );
+                if ( ! is_user_logged_in() ) {
+                        echo Notion_WP_Collaboration::render_comments_overview( $post->ID ); // 无 JS 访客兜底。
+				}
         }
 
         /**
@@ -55,6 +97,14 @@ class Notion_WP_Frontend {
          * 注册资产（按需加载：只在包含数据库内容的页面 enqueue，§10.3）。
          */
         public function register_assets() {
+                // 只注册不入队：enqueue 发生在真正渲染数据库的页面（§10.3 按需加载）。
+                self::register_assets_for_editor();
+        }
+
+        /**
+         * 只注册不入队（编辑器与前台共用：Leaflet / KaTeX / 主脚本句柄）。
+         */
+        public static function register_assets_for_editor() {
                 wp_register_style(
                         'notion-wp-frontend',
                         NOTION_WP_URL . 'assets/css/frontend.css',
@@ -68,6 +118,36 @@ class Notion_WP_Frontend {
                         NOTION_WP_VERSION,
                         true
                 );
+
+                // Leaflet 1.9.4（本地打包，assets/vendor/leaflet，地图视图用；OSM 瓦片外链）。
+                wp_register_style(
+                        'notion-wp-leaflet',
+                        NOTION_WP_URL . 'assets/vendor/leaflet/leaflet.css',
+                        array(),
+                        '1.9.4'
+                );
+                wp_register_script(
+                        'notion-wp-leaflet',
+                        NOTION_WP_URL . 'assets/vendor/leaflet/leaflet.js',
+                        array(),
+                        '1.9.4',
+                        true
+                );
+
+                // KaTeX 0.19（本地打包，公式区块用）。
+                wp_register_style(
+                        'notion-wp-katex',
+                        NOTION_WP_URL . 'assets/vendor/katex/katex.min.css',
+                        array(),
+                        '0.19.1'
+                );
+                wp_register_script(
+                        'notion-wp-katex',
+                        NOTION_WP_URL . 'assets/vendor/katex/katex.min.js',
+                        array(),
+                        '0.19.1',
+                        true
+                );
                 wp_localize_script(
                         'notion-wp-frontend',
                         'NWP_FRONTEND',
@@ -75,9 +155,20 @@ class Notion_WP_Frontend {
                                 'restUrl'   => esc_url_raw( rest_url( NOTION_WP_REST_NS . '/' ) ),
                                 'nonce'     => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
                                 'loggedIn'  => is_user_logged_in(),
+                                'postId'    => is_singular() ? (int) get_queried_object_id() : 0,
                                 'canCreate' => current_user_can( 'nwp_create_entry' ),
                                 'canEdit'   => current_user_can( 'nwp_edit_entry' ),
                                 'i18n'      => array(
+                                        'commentsTitle'   => __( '区块讨论', 'notion-wp' ),
+                                        'commentEmpty'    => __( '还没有人评论这个块，写下第一条。', 'notion-wp' ),
+                                        'commentPlaceholder' => __( '对这个区块说点什么…', 'notion-wp' ),
+                                        'markResolved'    => __( '标记已解决', 'notion-wp' ),
+                                        'resolved'        => __( '已解决', 'notion-wp' ),
+                                        'send'            => __( '发表讨论', 'notion-wp' ),
+                                        'close'           => __( '关闭', 'notion-wp' ),
+                                        'dataChanged'     => __( '数据刚被他人更新', 'notion-wp' ),
+                                        'refreshNow'      => __( '刷新', 'notion-wp' ),
+                                        'saved'           => __( '已更新', 'notion-wp' ),
                                         'loadMore'      => __( '加载更多', 'notion-wp' ),
                                         'loading'       => __( '加载中…', 'notion-wp' ),
                                         'saveFailed'    => __( '保存失败，已恢复原值。', 'notion-wp' ),
@@ -227,9 +318,17 @@ class Notion_WP_Frontend {
                 $registry = Notion_WP_Properties::registry( $database_id );
                 $registry = Notion_WP_Permissions::filter_registry_for_user( $registry );
                 $icon     = get_post_meta( $database_id, '_nwp_icon', true ) ?: '📊';
+                $icon_img = get_post_meta( $database_id, '_nwp_icon_image', true );
+                $cover    = has_post_thumbnail( $database_id ) ? get_the_post_thumbnail_url( $database_id, 'wide' ) : '';
 
                 wp_enqueue_style( 'notion-wp-frontend' );
                 wp_enqueue_script( 'notion-wp-frontend' );
+
+                // 协作：数据脉搏（前端 30s 轮询提示刷新，F-0389 变体）。
+                if ( (bool) Notion_WP_Plugin::get_setting( 'live_refresh', 1 ) ) {
+                        $pulse = Notion_WP_Collaboration::database_pulse( $database_id );
+                        printf( '<script type="application/json" id="nwp-pulse-%1$d" data-nwp-pulse="%1$d">%2$d</script>', (int) $database_id, (int) $pulse );
+                }
 
                 $compact     = ! empty( $args['compact'] );
                 $show_toolbar = isset( $args['show_toolbar'] ) ? (bool) $args['show_toolbar'] : true;
@@ -242,9 +341,16 @@ class Notion_WP_Frontend {
                         data-nwp-view="<?php echo (int) $view['id']; ?>"
                         data-nwp-perpage="<?php echo esc_attr( self::per_page_for( $view['type'] ) ); ?>"
                 >
-                        <header class="nwp-db-header">
+                        <header class="nwp-db-header<?php echo $cover ? ' has-cover' : ''; ?>">
+                                <?php if ( $cover ) : ?>
+                                        <div class="nwp-db-cover" style="background-image:url('<?php echo esc_url( $cover ); ?>');" role="img" aria-label="<?php echo esc_attr( $database->post_title ); ?>"></div>
+                                <?php endif; ?>
                                 <h2 class="nwp-db-title">
-                                        <span class="nwp-db-icon" aria-hidden="true"><?php echo esc_html( $icon ); ?></span>
+                                        <?php if ( $icon_img ) : ?>
+                                                <img class="nwp-db-icon nwp-db-icon-image" src="<?php echo esc_url( wp_get_attachment_url( (int) $icon_img ) ); ?>" alt="" />
+                                        <?php else : ?>
+                                                <span class="nwp-db-icon" aria-hidden="true"><?php echo esc_html( $icon ); ?></span>
+                                        <?php endif; ?>
                                         <?php echo esc_html( $database->post_title ); ?>
                                 </h2>
                                 <?php if ( '' !== trim( (string) $database->post_content ) ) : ?>
@@ -258,6 +364,14 @@ class Notion_WP_Frontend {
 
                         <div class="nwp-view-body nwp-view-<?php echo esc_attr( $view['type'] ); ?>" data-nwp-view-body>
                                 <?php
+                                // H15/H17：视图类型被开关关闭 → 回退表格 + 轻提示（已有数据保留）。
+                                if ( ! isset( Notion_WP_Views::types()[ $view['type'] ] ) ) {
+                                        printf(
+                                                '<div class="nwp-notice nwp-view-fallback" role="status">%s</div>',
+                                                esc_html__( '此视图类型已关闭，当前以表格显示。', 'notion-wp' )
+                                        );
+                                        self::render_table( $database_id, $view, $registry );
+                                } else {
                                 switch ( $view['type'] ) {
                                         case 'board':
                                                 self::render_board( $database_id, $view, $registry );
@@ -280,8 +394,18 @@ class Notion_WP_Frontend {
                                         case 'chart':
                                                 self::render_chart( $database_id, $view, $registry );
                                                 break;
+                                        case 'map':
+                                                self::render_map( $database_id, $view, $registry );
+                                                break;
+                                        case 'dashboard':
+                                                self::render_dashboard( $database_id, $view, $registry );
+                                                break;
+                                        case 'gantt':
+                                                self::render_timeline( $database_id, $view, $registry );
+                                                break;
                                         default:
                                                 self::render_table( $database_id, $view, $registry );
+                                }
                                 }
                                 ?>
                         </div>
@@ -312,6 +436,9 @@ class Notion_WP_Frontend {
                         case 'timeline':
                         case 'chart':
                         case 'form':
+                        case 'map':
+                        case 'dashboard':
+                        case 'gantt':
                                 return 0; // 不分页（上限拉取）。
                         default:
                                 return 20;
@@ -551,7 +678,7 @@ class Notion_WP_Frontend {
         /**
          * 视图可见列（F-0482 属性可见性）。
          */
-        protected static function visible_columns( $config, $registry ) {
+        public static function visible_columns( $config, $registry ) {
                 $order   = ! empty( $config['propertyOrder'] ) ? $config['propertyOrder'] : ( ! empty( $config['properties'] ) ? $config['properties'] : array( 'title' ) );
                 $visible = array();
                 foreach ( (array) $order as $key ) {
@@ -769,6 +896,9 @@ class Notion_WP_Frontend {
                 $month_start = date( 'Y-m-01', strtotime( $today ) );
                 $month_end   = date( 'Y-m-t 23:59:59', strtotime( $today ) );
 
+                $expand_repeats = ! empty( $config['calendar']['expandRepeats'] );
+
+                // 本月事件。
                 $result = Notion_WP_Query::query(
                         array(
                                 'database_id' => $database_id,
@@ -792,16 +922,83 @@ class Notion_WP_Frontend {
                 );
                 $posts = is_wp_error( $result ) ? array() : $result['items'];
 
-                // 事件按日分桶。
+                // 重复事件（行级 repeat，F-0381）：网格窗口 = 本月前 7 天 ~ 后 14 天。
+                // 带重复规则的基准日可能早于本月，需要单独拉回。
+                if ( $expand_repeats ) {
+                        $window_start = date( 'Y-m-d', strtotime( '-7 days', strtotime( $month_start ) ) );
+                        $earlier = Notion_WP_Query::query(
+                                array(
+                                        'database_id' => $database_id,
+                                        'filters'     => array(
+                                                'relation'   => 'and',
+                                                'conditions' => array(
+                                                        array(
+                                                                'key'      => $date_key,
+                                                                'operator' => 'before',
+                                                                'value'    => $window_start,
+                                                        ),
+                                                ),
+                                        ),
+                                        'per_page'    => 100,
+                                )
+                        );
+                        if ( ! is_wp_error( $earlier ) ) {
+                                $seen = array();
+                                foreach ( $posts as $post ) {
+                                        $seen[ $post->ID ] = true;
+                                }
+                                foreach ( $earlier['items'] as $post ) {
+                                        if ( empty( $seen[ $post->ID ] ) ) {
+                                                $value = Notion_WP_Properties::get_value( $post->ID, $prop );
+                                                if ( is_array( $value ) && ! empty( $value['start'] ) && ! empty( $value['repeat'] ) ) {
+                                                        $posts[] = $post;
+                                                }
+                                        }
+                                }
+                        }
+                }
+
+                // 分桶（普通事件直接落位；重复事件在窗口内展开为只读影子）。
                 $by_day = array();
+                $window_start_ts = strtotime( '-7 days', strtotime( $month_start ) );
+                $window_end_ts   = strtotime( '+14 days', strtotime( $month_end ) );
+
                 foreach ( $posts as $post ) {
                         $value = Notion_WP_Properties::get_value( $post->ID, $prop );
-                        if ( is_array( $value ) && ! empty( $value['start'] ) ) {
+                        if ( ! is_array( $value ) || empty( $value['start'] ) ) {
+                                continue;
+                        }
+                        $repeat = $expand_repeats && ! empty( $value['repeat'] ) ? $value['repeat'] : '';
+                        $until  = ! empty( $value['until'] ) ? (string) $value['until'] : '';
+
+                        if ( '' === $repeat ) {
                                 $day = substr( $value['start'], 0, 10 );
-                                if ( ! isset( $by_day[ $day ] ) ) {
-                                        $by_day[ $day ] = array();
-                                }
                                 $by_day[ $day ][] = $post;
+                                continue;
+                        }
+
+                        $cursor = strtotime( substr( $value['start'], 0, 10 ) );
+                        $step   = 'weekly' === $repeat ? 7 * 86400 : 86400;
+
+                        for ( $i = 0; $i < 548; $i++ ) {
+                                if ( $cursor > $window_end_ts ) {
+                                        break;
+                                }
+                                if ( '' !== $until && $cursor > strtotime( $until ) ) {
+                                        break;
+                                }
+                                if ( $cursor >= $window_start_ts ) {
+                                        $shadow = clone $post;
+                                        $shadow->nwp_repeat = true;
+                                        $by_day[ date( 'Y-m-d', $cursor ) ][] = $shadow;
+                                }
+                                if ( 'monthly' === $repeat ) {
+                                        $cursor = strtotime( '+1 month', $cursor );
+                                } elseif ( 'yearly' === $repeat ) {
+                                        $cursor = strtotime( '+1 year', $cursor );
+                                } else {
+                                        $cursor += $step;
+                                }
                         }
                 }
 
@@ -852,10 +1049,13 @@ class Notion_WP_Frontend {
                                                                 break;
                                                         }
                                                         printf(
-                                                                '<a class="nwp-calendar-event" href="%s" draggable="true" data-nwp-row="%d">%s</a>',
+                                                                '<a class="nwp-calendar-event%1$s" href="%2$s" draggable="%3$s" data-nwp-row="%4$s" title="%5$s">%6$s</a>',
+                                                                ! empty( $post->nwp_repeat ) ? ' nwp-event-repeat' : '',
                                                                 esc_url( get_permalink( $post ) ),
+                                                                empty( $post->nwp_repeat ) ? 'true' : 'false',
                                                                 (int) $post->ID,
-                                                                esc_html( wp_trim_words( $post->post_title, 6, '…' ) )
+                                                                ! empty( $post->nwp_repeat ) ? esc_attr__( '重复事件（编辑请打开原文）', 'notion-wp' ) : esc_attr( $post->post_title ),
+                                                                ( ! empty( $post->nwp_repeat ) ? '<span aria-hidden="true">🔁</span> ' : '' ) . esc_html( wp_trim_words( $post->post_title, 6, '…' ) )
                                                         );
                                                         ++$shown;
                                                 }
@@ -898,25 +1098,45 @@ class Notion_WP_Frontend {
                 );
                 $posts = is_wp_error( $result ) ? array() : $result['items'];
 
-                // 计算时间范围：所有事件的 min/max，至少 1 个月跨度。
+                // 甘特依赖：优先视图配置 dependencyKey；否则找 is_dependency 标记的关联属性（F-0398）。
+                $dep_key = isset( $config['timeline']['dependencyKey'] ) ? (string) $config['timeline']['dependencyKey'] : '';
+                if ( '' === $dep_key ) {
+                        foreach ( $registry as $key => $prop ) {
+                                if ( 'relation' === $prop['type'] && ! empty( $prop['settings']['is_dependency'] ) ) {
+                                        $dep_key = $key;
+                                        break;
+                                }
+                        }
+                }
+                $show_arrows = ! isset( $config['timeline']['showArrows'] ) || $config['timeline']['showArrows'];
+                $show_weekend = ! isset( $config['timeline']['weekend'] ) || $config['timeline']['weekend'];
+
+                // 计算时间范围。
                 $min = null;
                 $max = null;
+                $rows_data = array(); // [{post, start_ts, end_ts}]
                 foreach ( $posts as $post ) {
                         $start_value = Notion_WP_Properties::get_value( $post->ID, $registry[ $start_key ] );
                         if ( ! is_array( $start_value ) || empty( $start_value['start'] ) ) {
                                 continue;
                         }
-                        $min = null === $min ? $start_value['start'] : min( $min, $start_value['start'] );
-                        $end = ! empty( $start_value['end'] ) ? $start_value['end'] : $start_value['start'];
-                        $max = null === $max ? $end : max( $max, $end );
+                        $bar_start = strtotime( substr( $start_value['start'], 0, 10 ) );
+                        $bar_end   = ! empty( $start_value['end'] ) ? strtotime( substr( $start_value['end'], 0, 10 ) ) : $bar_start;
+                        $rows_data[] = array(
+                                'post'      => $post,
+                                'start_ts'  => $bar_start,
+                                'end_ts'    => max( $bar_start, $bar_end ),
+                        );
+                        $min = null === $min ? $bar_start : min( $min, $bar_start );
+                        $max = null === $max ? $bar_end : max( $max, $bar_end );
                 }
                 if ( null === $min ) {
                         echo '<div class="nwp-notice">' . esc_html_e( '请先添加日期属性', 'notion-wp' ) . '</div>';
                         return;
                 }
 
-                $min_ts = strtotime( date( 'Y-m-01', strtotime( $min ) ) );
-                $max_ts = strtotime( date( 'Y-m-t', strtotime( $max ) ) );
+                $min_ts = strtotime( date( 'Y-m-01', $min ) );
+                $max_ts = strtotime( date( 'Y-m-t', $max ) );
                 if ( $max_ts <= $min_ts ) {
                         $max_ts = strtotime( '+1 month', $min_ts );
                 }
@@ -933,9 +1153,50 @@ class Notion_WP_Frontend {
                 $total_days = max( 1, ( $max_ts - $min_ts ) / DAY_IN_SECONDS );
                 $today_left = ( time() - $min_ts ) / DAY_IN_SECONDS / $total_days * 100;
                 $today_left = max( 0, min( 100, $today_left ) );
+
+                // 依赖边：predecessor → successor（都在当前可见行里才画）。
+                $deps = array();
+                if ( '' !== $dep_key && isset( $registry[ $dep_key ] ) && $show_arrows ) {
+                        $visible_ids = array();
+                        foreach ( $rows_data as $row ) {
+                                $visible_ids[ $row['post']->ID ] = true;
+                        }
+                        foreach ( $rows_data as $row ) {
+                                $related = Notion_WP_Relations::get_related( $row['post']->ID, $dep_key );
+                                foreach ( (array) $related as $predecessor_id ) {
+                                        if ( isset( $visible_ids[ (int) $predecessor_id ] ) ) {
+                                                $deps[] = array(
+                                                        'from' => (int) $predecessor_id,
+                                                        'to'   => (int) $row['post']->ID,
+                                                );
+                                        }
+                                }
+                        }
+                }
+
+                // 周末竖条（背景层）：每 7 天两列底纹。
+                $weekend_bars = '';
+                if ( $show_weekend ) {
+                        $day_cursor = $min_ts;
+                        $day_index = 0;
+                        while ( $day_cursor <= $max_ts ) {
+                                $weekday = (int) date( 'N', $day_cursor );
+                                if ( $weekday >= 6 ) {
+                                        $left = ( $day_cursor - $min_ts ) / DAY_IN_SECONDS / $total_days * 100;
+                                        $weekend_bars .= sprintf( '<span class="nwp-timeline-weekend" style="left:%.4F%%"></span>', min( 99.8, $left ) );
+                                }
+                                ++$day_index;
+                                $day_cursor += DAY_IN_SECONDS;
+                        }
+                }
+
+                // 行位置表（前端画箭头用：data-nwp-row-id）。
                 ?>
                 <div class="nwp-timeline-wrap" role="region" aria-label="<?php esc_attr_e( '时间轴，可横向滚动', 'notion-wp' ); ?>">
-                        <div class="nwp-timeline" style="--nwp-months:<?php echo count( $months ); ?>;">
+                        <?php if ( ! empty( $deps ) ) : ?>
+                                <p class="nwp-timeline-legend screen-reader-text"><?php esc_html_e( '条之间的箭头表示前后置依赖。', 'notion-wp' ); ?></p>
+                        <?php endif; ?>
+                        <div class="nwp-timeline" style="--nwp-months:<?php echo count( $months ); ?>;" data-nwp-deps="<?php echo esc_attr( wp_json_encode( $deps ) ); ?>">
                                 <div class="nwp-timeline-scale">
                                         <div class="nwp-timeline-labels"><span class="nwp-timeline-label-head"></span></div>
                                         <div class="nwp-timeline-months">
@@ -946,27 +1207,23 @@ class Notion_WP_Frontend {
                                 </div>
                                 <div class="nwp-timeline-rows">
                                         <?php
-                                        foreach ( $posts as $post ) :
-                                                $start_value = Notion_WP_Properties::get_value( $post->ID, $registry[ $start_key ] );
-                                                if ( ! is_array( $start_value ) || empty( $start_value['start'] ) ) {
-                                                        continue;
-                                                }
-                                                $bar_start = strtotime( $start_value['start'] );
-                                                $bar_end   = ! empty( $start_value['end'] ) ? strtotime( $start_value['end'] ) : $bar_start;
-
-                                                $left  = ( $bar_start - $min_ts ) / DAY_IN_SECONDS / $total_days * 100;
-                                                $width = max( 0.5, ( $bar_end - $bar_start ) / DAY_IN_SECONDS / $total_days * 100 );
+                                        foreach ( $rows_data as $row ) :
+                                                $post = $row['post'];
+                                                $left  = ( $row['start_ts'] - $min_ts ) / DAY_IN_SECONDS / $total_days * 100;
+                                                $width = max( 0.5, ( $row['end_ts'] - $row['start_ts'] ) / DAY_IN_SECONDS / $total_days * 100 );
                                                 $left  = max( 0, min( 100, $left ) );
                                                 $width = min( 100 - $left, $width );
                                                 ?>
-                                                <div class="nwp-timeline-row">
+                                                <div class="nwp-timeline-row" data-nwp-row-id="<?php echo (int) $post->ID; ?>">
                                                         <span class="nwp-timeline-label"><a href="<?php echo esc_url( get_permalink( $post ) ); ?>"><?php echo esc_html( wp_trim_words( $post->post_title, 8, '…' ) ); ?></a></span>
                                                         <div class="nwp-timeline-track">
+                                                                <?php echo $weekend_bars; ?>
                                                                 <span class="nwp-timeline-bar" style="left:<?php echo esc_attr( $left ); ?>%;width:<?php echo esc_attr( $width ); ?>%;" title="<?php echo esc_attr( $post->post_title ); ?>"></span>
                                                         </div>
                                                 </div>
                                         <?php endforeach; ?>
                                         <div class="nwp-timeline-today" style="left:<?php echo esc_attr( $today_left ); ?>%;" aria-hidden="true"></div>
+                                        <svg class="nwp-timeline-svg" aria-hidden="true" focusable="false"></svg>
                                 </div>
                         </div>
                 </div>
@@ -1051,6 +1308,14 @@ class Notion_WP_Frontend {
                         'brown'  => '#a16207',
                 );
 
+                $chart_data = array(
+                        'labels' => array_keys( $buckets ),
+                        'values' => array_map( 'floatval', wp_list_pluck( $buckets, 'value' ) ),
+                        'colors' => array_map( static function ( $bucket ) use ( $colors ) { return $colors[ $bucket['color'] ] ?? '#3b82f6'; }, $buckets ),
+                        'kind'   => $chart['kind'],
+                );
+                echo '<div class="nwp-chart-js" data-nwp-chart="' . esc_attr( wp_json_encode( $chart_data, JSON_UNESCAPED_UNICODE ) ) . '"></div>';
+
                 if ( 'donut' === $chart['kind'] ) {
                         $total_value = array_sum( wp_list_pluck( $buckets, 'value' ) ) ?: 1;
                         $offset      = 0;
@@ -1107,6 +1372,225 @@ class Notion_WP_Frontend {
                         </div>
                         <?php
                 }
+        }
+
+        /* ---------------- 地图视图 ---------------- */
+
+        /**
+         * 仪表盘视图：统计卡 + 状态分布 + 最近更新。
+         *
+         * @param int   $database_id 库。
+         * @param array $view        视图。
+         * @param array $registry    属性注册表。
+         */
+        protected static function render_dashboard( $database_id, $view, $registry ) {
+                $result = Notion_WP_Query::query(
+                        array(
+                                'database_id' => $database_id,
+                                'filters'     => isset( $view['config']['filters'] ) ? $view['config']['filters'] : null,
+                                'per_page'    => 100,
+                        )
+                );
+                if ( is_wp_error( $result ) ) {
+                        echo '<div class="nwp-notice">' . esc_html( $result->get_error_message() ) . '</div>';
+                        return;
+                }
+                $posts = $result['items'];
+                $total = $result['total'];
+
+                $status_key = Notion_WP_Templates::first_key_of_type( $registry, 'status' );
+                $date_key   = Notion_WP_Templates::first_key_of_type( $registry, 'date' );
+                $number_key = Notion_WP_Templates::first_key_of_type( $registry, 'number' );
+
+                $status_counts = array();
+                $overdue       = 0;
+                $sum           = 0.0;
+                $today         = current_time( 'Y-m-d' );
+                foreach ( $posts as $post ) {
+                        if ( $status_key ) {
+                                $value = (string) Notion_WP_Properties::get_value( $post->ID, $registry[ $status_key ] );
+                                $label = $value;
+                                if ( $value && ( $option = Notion_WP_Properties::find_option( $registry[ $status_key ], $value ) ) ) {
+                                        $label = $option['label'];
+                                }
+                                $status_counts[ $label ] = isset( $status_counts[ $label ] ) ? $status_counts[ $label ] + 1 : 1;
+                        }
+                        if ( $date_key ) {
+                                $date = (string) Notion_WP_Properties::get_value( $post->ID, $registry[ $date_key ] );
+                                if ( $date && substr( $date, 0, 10 ) < $today ) {
+                                        ++$overdue;
+                                }
+                        }
+                        if ( $number_key ) {
+                                $value = Notion_WP_Properties::get_value( $post->ID, $registry[ $number_key ] );
+                                if ( is_numeric( $value ) ) {
+                                        $sum += (float) $value;
+                                }
+                        }
+                }
+
+                $cards = array(
+                        array( 'label' => __( '总行数', 'notion-wp' ), 'value' => $total, 'icon' => '📊' ),
+                        array( 'label' => __( '已逾期', 'notion-wp' ), 'value' => $overdue, 'icon' => '⏰' ),
+                );
+                if ( $number_key ) {
+                        $cards[] = array( 'label' => __( '数值合计', 'notion-wp' ), 'value' => number_format_i18n( $sum, 2 ), 'icon' => 'Σ' );
+                }
+                $cards[] = array( 'label' => __( '状态数', 'notion-wp' ), 'value' => count( $status_counts ), 'icon' => '🗂️' );
+
+                echo '<div class="nwp-dashboard">';
+                echo '<div class="nwp-dashboard-cards">';
+                foreach ( $cards as $card ) {
+                        printf(
+                                '<div class="nwp-dashboard-card"><span class="nwp-dashboard-icon" aria-hidden="true">%1$s</span><strong class="nwp-dashboard-value">%2$s</strong><span class="nwp-dashboard-label">%3$s</span></div>',
+                                esc_html( $card['icon'] ),
+                                esc_html( (string) $card['value'] ),
+                                esc_html( $card['label'] )
+                        );
+                }
+                echo '</div>';
+
+                if ( $status_key ) {
+                        echo '<div class="nwp-dashboard-panel"><h3 class="nwp-dashboard-title">' . esc_html__( '状态分布', 'notion-wp' ) . '</h3><ul class="nwp-dashboard-status">';
+                        foreach ( $status_counts as $label => $count ) {
+                                printf(
+                                        '<li><span class="nwp-dashboard-status-label">%1$s</span><span class="nwp-dashboard-bar"><span style="width:%2$d%%"></span></span><span class="nwp-dashboard-count">%3$d</span></li>',
+                                        esc_html( (string) $label ),
+                                        $total ? (int) round( $count / $total * 100 ) : 0,
+                                        (int) $count
+                                );
+                        }
+                        echo '</ul></div>';
+                }
+
+                echo '<div class="nwp-dashboard-panel"><h3 class="nwp-dashboard-title">' . esc_html__( '最近更新', 'notion-wp' ) . '</h3><ul class="nwp-dashboard-recent">';
+                foreach ( array_slice( $posts, 0, 8 ) as $post ) {
+                        printf(
+                                '<li><a href="%1$s">%2$s</a><time datetime="%3$s">%4$s</time></li>',
+                                esc_url( get_permalink( $post ) ),
+                                esc_html( $post->post_title ),
+                                esc_attr( $post->post_modified ),
+                                esc_html( mysql2date( get_option( 'date_format' ), $post->post_modified ) )
+                        );
+                }
+                echo '</ul></div>';
+                echo '</div>';
+        }
+
+        /**
+         * 地图视图（F-0453~F-0470，2.0.0 正式交付）。
+         *
+         * Leaflet 1.9.4 本地打包（无 CDN 依赖，离线可用），底图 OpenStreetMap
+         * 标准瓦片。数据全部服务端取出后内联 JSON，无第二请求；无 JS 或无
+         * 坐标时下方列表兜底（无障碍 / SEO / 打印）。
+         */
+        protected static function render_map( $database_id, $view, $registry ) {
+                $config = $view['config'];
+
+                // 地点属性：配置指定 > 第一个 location。
+                $location_key = isset( $config['map']['locationKey'] ) ? (string) $config['map']['locationKey'] : '';
+                if ( '' === $location_key || ! isset( $registry[ $location_key ] ) || 'location' !== $registry[ $location_key ]['type'] ) {
+                        foreach ( $registry as $key => $prop ) {
+                                if ( 'location' === $prop['type'] ) {
+                                        $location_key = $key;
+                                        break;
+                                }
+                        }
+                }
+
+                if ( '' === $location_key ) {
+                        echo '<div class="nwp-notice">' . esc_html__( '地图视图需要一个「地点」属性。请在数据库属性里添加地点属性并填入经纬度。', 'notion-wp' ) . '</div>';
+                        return;
+                }
+
+                $prop = $registry[ $location_key ];
+
+                $result = Notion_WP_Query::query(
+                        array(
+                                'database_id' => $database_id,
+                                'filters'     => $config['filters'],
+                                'per_page'    => 500,
+                        )
+                );
+                $posts = is_wp_error( $result ) ? array() : $result['items'];
+
+                // 摘要列（弹窗与列表用）。
+                $summary = Notion_WP_WP_Integration::summary_columns( $registry );
+
+                $markers = array();
+                $unlocated = array();
+                foreach ( $posts as $post ) {
+                        $value = Notion_WP_Properties::get_value( $post->ID, $prop );
+                        if ( ! is_array( $value ) || null === $value['lat'] || null === $value['lng'] ) {
+                                if ( ! empty( $value['address'] ) ) {
+                                        $unlocated[] = $post;
+                                }
+                                continue;
+                        }
+
+                        $props_html = '';
+                        foreach ( $summary as $key => $sum_prop ) {
+                                $plain = Notion_WP_Properties::plain_value( Notion_WP_Properties::get_value( $post->ID, $sum_prop ), $sum_prop );
+                                if ( '' === (string) $plain ) {
+                                        continue;
+                                }
+                                $props_html .= sprintf( '<div class="nwp-map-prop"><span>%s</span> %s</div>', esc_html( $sum_prop['label'] ), esc_html( $plain ) );
+                        }
+
+                        $markers[] = array(
+                                'lat'     => (float) $value['lat'],
+                                'lng'     => (float) $value['lng'],
+                                'title'   => get_the_title( $post ),
+                                'url'     => get_permalink( $post ),
+                                'icon'    => get_post_meta( $post->ID, '_nwp_icon', true ) ?: '',
+                                'address' => $value['address'],
+                                'props'   => $props_html,
+                        );
+                }
+
+                $map_config = array(
+                        'zoom'    => (int) $config['map']['zoom'],
+                        'cluster' => (bool) $config['map']['cluster'],
+                        'markers' => $markers,
+                );
+
+                wp_enqueue_style( 'notion-wp-leaflet' );
+                wp_enqueue_script( 'notion-wp-leaflet' );
+                wp_enqueue_script( 'notion-wp-frontend' );
+                wp_add_inline_script(
+                        'notion-wp-frontend',
+                        'window.NWP_MAPS=window.NWP_MAPS||[];window.NWP_MAPS.push(' . wp_json_encode( $map_config, JSON_UNESCAPED_UNICODE ) . ');'
+                );
+
+                if ( empty( $markers ) && empty( $unlocated ) ) {
+                        echo '<div class="nwp-notice">' . esc_html__( '当前范围没有带地点的行。给行填上地点属性后就会出现在地图上。', 'notion-wp' ) . '</div>';
+                        return;
+                }
+                ?>
+                <div class="nwp-map" data-nwp-map>
+                        <div class="nwp-map-canvas" data-nwp-map-canvas role="application" aria-label="<?php esc_attr_e( '地点地图', 'notion-wp' ); ?>"></div>
+                        <p class="nwp-map-hint screen-reader-text"><?php esc_html_e( '地图下方提供了同一数据的文字列表。', 'notion-wp' ); ?></p>
+                </div>
+                <?php if ( ! empty( $config['map']['showList'] ) ) : ?>
+                        <ol class="nwp-map-list">
+                                <?php foreach ( $markers as $marker ) : ?>
+                                        <li class="nwp-map-item">
+                                                <a href="<?php echo esc_url( $marker['url'] ); ?>"><?php echo $marker['icon'] ? '<span aria-hidden="true">' . esc_html( $marker['icon'] ) . '</span> ' : ''; ?><?php echo esc_html( $marker['title'] ); ?></a>
+                                                <span class="nwp-map-address"><?php echo esc_html( $marker['address'] ); ?></span>
+                                        </li>
+                                <?php endforeach; ?>
+                        </ol>
+                <?php endif; ?>
+                <?php if ( ! empty( $unlocated ) ) : ?>
+                        <p class="nwp-map-unlocated">
+                                <?php
+                                printf(
+                                        /* translators: %d: 数量 */ esc_html__( '%d 行有地址但缺经纬度（未上图，地址可点击搜索）。', 'notion-wp' ),
+                                        count( $unlocated )
+                                );
+                                ?>
+                        </p>
+                <?php endif;
         }
 
         /* ---------------- 表单视图 ---------------- */
@@ -1231,6 +1715,10 @@ class Notion_WP_Frontend {
          * 表单提交处理（蜜罐 + <3s 机器人判定 + 限流 + 服务端复验，F-0429）。
          */
         public function handle_form_submit() {
+                // H15：view.form 关闭 → 表单提交 404（视图数据保留）。
+                if ( ! nwp_feature_enabled( 'view.form' ) ) {
+                        wp_die( __( '表单功能已关闭。', 'notion-wp' ), '', array( 'response' => 404 ) );
+                }
                 $database_id = isset( $_POST['database_id'] ) ? (int) wp_unslash( $_POST['database_id'] ) : 0;
                 $view_id     = isset( $_POST['view_id'] ) ? (int) wp_unslash( $_POST['view_id'] ) : 0;
                 $back        = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : home_url( '/' );

@@ -1,22 +1,22 @@
-# 验证报告（v1.0.0）
+# 验证报告（v2.0.0）
 
-- 日期：2026-12-03
+- 日期：2026-12-04
 - 环境：WordPress 6.7.1（官方 zip）+ PHP 8.3.29（同时满足 Requires PHP 7.4 语法基线）+ SQLite 3（sqlite-database-integration 3.1.3 数据库层；业务代码只使用 WP DB API，与 MySQL 一致）
 - 工具：WP-CLI 2.11.0；`php -l` 全量语法检查；`node --check` JS 语法检查
 
-## 1. 静态检查
+## 1. 静态检查（2.0）
 
 | 项 | 结果 |
 |---|---|
-| PHP 语法（45 个 PHP 文件：主文件 + includes 34 类 + 7 个 render.php + uninstall + 模板 + 测试） | ✅ 全部通过 |
-| JS 语法（blocks.js / editor.js / frontend.js / admin.js，无构建） | ✅ 全部通过 |
-| block.json（7 个）JSON 校验 | ✅ 全部通过 |
+| PHP 语法（70+ PHP 文件：主文件 + includes 50+ 类 + 10 个 render.php + uninstall + 模板 + 测试） | ✅ 全部通过 |
+| JS 语法（blocks.js / editor.js / editor-extras.js / blocks-extended.js / frontend.js / admin.js / chunked-uploader.js / whiteboard-live.js / chart-enhance.js / calendar-enhance.js / mermaid-init.js / import-preview.js / pdf-preview.js） | ✅ 全部通过 |
+| block.json（10 个）+ 目录驱动 50 个区块 | ✅ 全部通过 |
 | 目录级检查（§F8）：ABSPATH 保护 / nwp_ 前缀 / 无 TODO 残留 / 无 var_dump / 所有 SQL prepare / 所有输出转义 / 所有 REST 端点 permission_callback / 写操作 nonce / 自定义表 dbDelta / 激活停用卸载升级四钩子 | ✅（测试 17 项含自动检查） |
-| i18n | 412 个可翻译字符串 → `languages/notion-wp.pot` |
+| i18n | 413 个可翻译字符串 + zh_CN PO/MO → `languages/notion-wp.pot` |
 
-## 2. 集成测试（110 项断言，全部通过）
+## 2. 集成测试（283 项断言，全部通过）
 
-**主套件 78 项**（`tests/integration/run-tests.php`）：
+**主套件 81 项**（`tests/integration/run-tests.php`）：
 
 | 分组 | 覆盖 |
 |---|---|
@@ -87,3 +87,25 @@
 - DOCX 导入、PDF 导出、ZIP 打包导出、定时导入未实现（CSV/MD/JSON 已覆盖）。
 - 实时协作、白板等 P3 项按文档 §15 明确不做。
 - 待编辑器内真实浏览器 E2E（Playwright）补充：`tests/e2e/README.md` 提供 10 步人工验收清单。
+
+
+---
+
+## 3. 2.0 测试结果
+
+| 套件 | 命令 | 断言 | 结果 |
+|---|---|---|---|
+| 主套件 | `wp eval-file tests/integration/run-tests.php` | 81 | 全部通过 |
+| REST | `wp eval-file tests/integration/run-tests-rest.php` | 32 | 全部通过 |
+| 2.0 套件 | `wp eval-file tests/integration/run-tests-2.php` | 88 | 全部通过 |
+| 2.0 新增 | `wp eval-file tests/integration/run-tests-3.php` | 82 | 全部通过 |
+| 合计 | | 283 | 全部通过 |
+
+覆盖新增：库成员、字段权限、分享令牌、页面工具、仪表盘/甘特、60 区块、TSV/ODS/RSS/OPML/TXT 导入、六种导出、9 个后台页面、25+ 钩子、用户偏好、白板同步、队列、对象存储。
+
+## 4. 性能检查
+
+- 前台资源条件加载：扩展区块 CSS 只在正文含插件区块时加载；地图/图表/日历/白板脚本按需。
+- PDF 字体只在导出时加载；页面加载不下载字体。
+- 分片上传流式合并；REST 限流 60/120 次每分钟。
+- 视图查询缓存 300 秒，写入按对象失效。

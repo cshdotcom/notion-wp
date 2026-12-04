@@ -322,6 +322,97 @@ class Notion_WP_Blocks {
         }
 
         /**
+         * 书签元数据抓取（F-0230）：og:title / og:description / og:image，
+         * 7 天 Transient 缓存，失败回退 host（不阻塞渲染）。
+         *
+         * @param string $url 地址。
+         * @return array{title:string, description:string, image:string}
+         */
+        public static function fetch_bookmark_meta( $url ) {
+                $url = esc_url_raw( (string) $url );
+                $fallback = array(
+                        'title'       => '',
+                        'description' => '',
+                        'image'       => '',
+                );
+                if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+                        return $fallback;
+                }
+
+                $cache_key = 'nwp_bm_' . md5( $url );
+                $cached = get_transient( $cache_key );
+                if ( is_array( $cached ) ) {
+                        return $cached;
+                }
+
+                // oEmbed 优先（WP 原生，深度集成：YouTube/推文等有官方结构化数据）。
+                $oembed = _wp_oembed_get_object()->get_data( $url );
+                if ( $oembed && ! empty( $oembed->title ) ) {
+                        $meta = array(
+                                'title'       => sanitize_text_field( (string) $oembed->title ),
+                                'description' => isset( $oembed->description ) ? sanitize_text_field( (string) $oembed->description ) : '',
+                                'image'       => '',
+                        );
+                        if ( ! empty( $oembed->thumbnail_url ) ) {
+                                $meta['image'] = esc_url_raw( (string) $oembed->thumbnail_url );
+                        }
+                        set_transient( $cache_key, $meta, 7 * DAY_IN_SECONDS );
+                        return $meta;
+                }
+
+                // 通用 og 抓取。
+                $response = wp_safe_remote_get(
+                        $url,
+                        array(
+                                'timeout'    => 6,
+                                'user-agent' => 'Notion WP Bookmark (+WordPress)',
+                                // 只取头部（图片站正文可能巨大）。
+                                'headers'    => array( 'Accept' => 'text/html' ),
+                        )
+                );
+                if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+                        set_transient( $cache_key, $fallback, HOUR_IN_SECONDS ); // 失败短缓存，避免每次重试。
+                        return $fallback;
+                }
+
+                $html = (string) wp_remote_retrieve_body( $response );
+                $html = mb_substr( $html, 0, 200000 ); // 只扫前 200KB。
+
+                $meta = array(
+                        'title'       => self::html_meta( $html, array( 'og:title', 'twitter:title' ), '/<title[^>]*>(.*?)<\/title>/is' ),
+                        'description' => self::html_meta( $html, array( 'og:description', 'twitter:description', 'description' ) ),
+                        'image'       => esc_url_raw( self::html_meta( $html, array( 'og:image', 'twitter:image' ) ) ),
+                );
+                set_transient( $cache_key, $meta, 7 * DAY_IN_SECONDS );
+                return $meta;
+        }
+
+        /**
+         * 从 HTML 抽 meta 内容（property/name 匹配 + 正则兜底）。
+         *
+         * @param string   $html         HTML。
+         * @param string[] $keys         og/twitter/description 键列表（按优先级）。
+         * @param string   $regex_extra 附加正则兜底（可空）。
+         * @return string
+         */
+        protected static function html_meta( $html, $keys, $regex_extra = '' ) {
+                foreach ( $keys as $key ) {
+                        $quoted = preg_quote( $key, '/' );
+                        if ( preg_match( '/<meta[^>]+(?:property|name)=["\']' . $quoted . '["\'][^>]*content=["\']([^"\']*)["\']/i', $html, $m )
+                                || preg_match( '/<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' . $quoted . '["\']/i', $html, $m ) ) {
+                                $value = trim( html_entity_decode( $m[1], ENT_QUOTES ) );
+                                if ( '' !== $value ) {
+                                        return mb_substr( $value, 0, 300 );
+                                }
+                        }
+                }
+                if ( '' !== $regex_extra && preg_match( $regex_extra, $html, $m ) ) {
+                        return mb_substr( trim( html_entity_decode( $m[1], ENT_QUOTES ) ), 0, 300 );
+                }
+                return '';
+        }
+
+        /**
          * 待办渲染（F1.7：登录用户 REST 保存；游客 localStorage）。
          *
          * @param array $attributes 区块属性。

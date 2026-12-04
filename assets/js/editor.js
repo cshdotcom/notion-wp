@@ -9,6 +9,11 @@
  * 5. PluginPrePublishPanel：发布前检查（空标题拦截）。
  * 6. [[ 自动补全（§6.5，250ms 防抖，插入存 post ID 的内链）。
  * 7. Cmd+K 命令：新建文章 / 新建数据库 / 插入页面链接（§6.4）。
+ * 8. 在线状态横幅 + 数据脉搏提示（协作层，2.0）。
+ * 9. 区块评论侧边栏（三层开关：页面/区块/展示，附录 H）。
+ * 10. 发布面板（链接 / 导出 PDF）。
+ * 11. 模板选择器（区块模板一键插入）。
+ * 12. 行内颜色格式（文字色 / 背景色，Notion 式）。
  *
  * Dependency: wp-element, wp-plugins, wp-editor, wp-edit-post, wp-components,
  *             wp-data, wp-i18n, wp-api-fetch, wp-blocks, wp-block-editor, wp-url, wp-hooks
@@ -120,7 +125,7 @@
                 }
 
                 var editable = ( data.schema.properties || [] ).filter( function ( prop ) {
-                        return 'title' !== prop.key && ! [ 'created_time', 'created_by', 'last_edited_time', 'last_edited_by', 'formula', 'rollup', 'unique_id' ].includes( prop.type );
+                        return 'title' !== prop.key && ! [ 'created_time', 'created_by', 'last_edited_time', 'last_edited_by', 'formula', 'rollup', 'unique_id', 'button' ].includes( prop.type );
                 } );
 
                 return el(
@@ -217,6 +222,14 @@
                                                 break;
                                         case 'phone':
                                                 control = el( TextControl, { type: 'tel', value: value || '', onChange: function ( v ) { setValue( prop.key, v ); } } );
+                                                break;
+                                        case 'location':
+                                                var loc = value && 'object' === typeof value ? value : { address: '', lat: '', lng: '' };
+                                                control = el( 'div', { className: 'nwp-location-fields' },
+                                                        el( TextControl, { label: __( '地址', 'notion-wp' ), value: loc.address || '', onChange: function ( v ) { setValue( prop.key, Object.assign( {}, loc, { address: v } ) ); } } ),
+                                                        el( TextControl, { label: __( '纬度', 'notion-wp' ), type: 'number', value: null === loc.lat || undefined === loc.lat ? '' : String( loc.lat ), onChange: function ( v ) { setValue( prop.key, Object.assign( {}, loc, { lat: v } ) ); } } ),
+                                                        el( TextControl, { label: __( '经度', 'notion-wp' ), type: 'number', value: null === loc.lng || undefined === loc.lng ? '' : String( loc.lng ), onChange: function ( v ) { setValue( prop.key, Object.assign( {}, loc, { lng: v } ) ); } } )
+                                                );
                                                 break;
                                         case 'text':
                                                 control = el( TextareaControl, { value: value || '', onChange: function ( v ) { setValue( prop.key, v ); } } );
@@ -577,4 +590,444 @@
 
                 return null;
         }
+// ---------------- 8. 在线状态横幅（协作层） ----------------
+function PresenceBanner() {
+	var postId = useSelect( function ( select ) {
+		return select( 'core/editor' ).getCurrentPostId();
+	}, [] );
+
+	var state = useState( { users: [], pulse: 0, stale: false } );
+	var data = state[ 0 ];
+	var setData = state[ 1 ];
+
+	useEffect( function () {
+		if ( ! postId ) {
+			return;
+		}
+		var timer;
+		var lastPulse = 0;
+		function ping() {
+			apiFetch( { path: CFG.restUrl + 'collab/presence/' + postId, method: 'POST', data: { mode: 'edit' } } )
+				.then( function ( payload ) {
+					var next = { users: payload.users || [], pulse: payload.pulse || 0, stale: false };
+					if ( lastPulse && payload.pulse > lastPulse ) {
+						next.stale = true;
+					}
+					lastPulse = payload.pulse || 0;
+					setData( next );
+				} )
+				.catch( function () {} );
+		}
+		ping();
+		timer = window.setInterval( ping, 30000 );
+		return function () {
+			window.clearInterval( timer );
+		};
+	}, [ postId ] );
+
+	if ( ! data.users.length && ! data.stale ) {
+		return null;
+	}
+
+	return el(
+		'div',
+		{ className: 'nwp-presence-banner', role: 'status' },
+		data.users.map( function ( user ) {
+			return el( 'span', { key: user.user_id, className: 'nwp-presence-user', title: user.display_name + ( 'edit' === user.mode ? ' · ' + __( '正在编辑', 'notion-wp' ) : '' ) },
+				el( 'img', { src: user.avatar, alt: '' } ),
+				el( 'span', { className: 'nwp-presence-name' }, user.display_name )
+			);
+		} ),
+		data.users.length ? el( 'span', { className: 'nwp-presence-hint' }, sprintf( __( '%d 人正在查看此内容', 'notion-wp' ), data.users.length ) ) : null,
+		data.stale ? el( Notice, { status: 'warning', isDismissible: true, className: 'nwp-presence-stale' }, __( '数据库数据刚被他人更新。保存后建议刷新查看最新视图。', 'notion-wp' ) ) : null
+	);
+}
+
+registerPlugin( 'notion-wp-presence', {
+	render: function () {
+		return el( Fragment, {}, el( PresenceBanner, {} ) );
+	}
+} );
+
+// ---------------- 9. 区块评论侧边栏（H3：含区块级开关） ----------------
+function BlockCommentsPanel() {
+	var postId = useSelect( function ( select ) {
+		return select( 'core/editor' ).getCurrentPostId();
+	}, [] );
+	var selectedBlock = useSelect( function ( select ) {
+		return select( 'core/block-editor' ).getSelectedBlock();
+	}, [] );
+	var dispatch = useDispatch( 'core/block-editor' );
+
+	var state = useState( { comments: [], loading: false, draft: '', sending: false } );
+	var data = state[ 0 ];
+	var setData = state[ 1 ];
+
+	var blockId = selectedBlock && selectedBlock.attributes
+		? ( selectedBlock.attributes.nwpBlockId || selectedBlock.attributes.anchor || selectedBlock.clientId )
+		: '';
+	var commentsEnabled = selectedBlock && selectedBlock.attributes
+		? ( undefined === selectedBlock.attributes.nwpCommentsEnabled ? true : !! selectedBlock.attributes.nwpCommentsEnabled )
+		: true;
+
+	useEffect( function () {
+		if ( ! postId || ! blockId ) {
+			return;
+		}
+		setData( Object.assign( {}, data, { loading: true } ) );
+		apiFetch( { path: CFG.restUrl + 'collab/comments/' + postId + '?block=' + encodeURIComponent( blockId ) } )
+			.then( function ( comments ) {
+				setData( { comments: comments || [], loading: false, draft: '', sending: false } );
+			} )
+			.catch( function () {
+				setData( { comments: [], loading: false, draft: '', sending: false } );
+			} );
+	}, [ postId, blockId ] );
+
+	function ensureBlockId() {
+		if ( selectedBlock && selectedBlock.attributes && ! selectedBlock.attributes.nwpBlockId ) {
+			var uuid = ( window.crypto && window.crypto.randomUUID ) ? window.crypto.randomUUID() : 'nwp-b-' + Date.now().toString( 36 ) + '-' + Math.random().toString( 36 ).slice( 2, 10 );
+			try {
+				dispatch.updateBlockAttributes( selectedBlock.clientId, { nwpBlockId: uuid } );
+				return uuid;
+			} catch ( e ) {
+				return selectedBlock.clientId;
+			}
+		}
+		return blockId;
+	}
+
+	function submit() {
+		if ( ! data.draft.trim() ) {
+			return;
+		}
+		var anchor = ensureBlockId();
+		setData( Object.assign( {}, data, { sending: true } ) );
+		apiFetch( {
+			path: CFG.restUrl + 'collab/comments',
+			method: 'POST',
+			data: { post_id: postId, block: anchor, content: data.draft }
+		} ).then( function ( comments ) {
+			setData( { comments: comments || [], loading: false, draft: '', sending: false } );
+		} ).catch( function ( error ) {
+			window.alert( ( error && error.message ) || __( '发送失败', 'notion-wp' ) );
+			setData( Object.assign( {}, data, { sending: false } ) );
+		} );
+	}
+
+	function toggleResolve( comment ) {
+		apiFetch( {
+			path: CFG.restUrl + 'collab/comments/' + comment.id + '/resolve',
+			method: 'POST',
+			data: { resolved: ! comment.resolved }
+		} ).then( function () {
+			var next = data.comments.map( function ( item ) {
+				return item.id === comment.id ? Object.assign( {}, item, { resolved: ! comment.resolved } ) : item;
+			} );
+			setData( Object.assign( {}, data, { comments: next } ) );
+		} );
+	}
+
+	function toggleBlockComments() {
+		if ( ! selectedBlock ) {
+			return;
+		}
+		dispatch.updateBlockAttributes( selectedBlock.clientId, { nwpCommentsEnabled: ! commentsEnabled } );
+	}
+
+	if ( ! selectedBlock ) {
+		return el( 'div', { className: 'nwp-sidebar-state' }, el( 'p', {}, __( '选中一个区块后可在此讨论。', 'notion-wp' ) ) );
+	}
+
+	return el(
+		'div',
+		{ className: 'nwp-block-comments' },
+		el( 'p', { className: 'nwp-comments-target' }, sprintf( __( '区块：%s', 'notion-wp' ), selectedBlock.name ) ),
+		el( ToggleControl, {
+			label: __( '允许评论此块', 'notion-wp' ),
+			help: commentsEnabled ? __( '已开启：气泡入口正常显示。', 'notion-wp' ) : __( '已关闭：不显示入口，已有评论保留。', 'notion-wp' ),
+			checked: commentsEnabled,
+			onChange: toggleBlockComments
+		} ),
+		commentsEnabled ? el( 'hr', { className: 'nwp-comments-hr' } ) : el( Notice, { status: 'info', isDismissible: false }, __( '这个块已关闭评论。', 'notion-wp' ) ),
+		commentsEnabled ? el(
+			Fragment,
+			{},
+			data.loading ? el( Spinner, {} ) : null,
+			! data.loading && data.comments.length === 0 ? el( 'p', { className: 'nwp-comments-empty' }, __( '还没有人评论这个块，写下第一条。', 'notion-wp' ) ) : null,
+			el(
+				'ul',
+				{ className: 'nwp-comments-list' },
+				data.comments.map( function ( comment ) {
+					return el(
+						'li',
+						{ key: comment.id, className: 'nwp-comment' + ( comment.resolved ? ' is-resolved' : '' ) },
+						el( 'img', { className: 'nwp-comment-avatar', src: comment.avatar, alt: '' } ),
+						el(
+							'div',
+							{ className: 'nwp-comment-body' },
+							el( 'strong', {}, comment.author ),
+							el( 'p', {}, comment.content ),
+							el(
+								'button',
+								{ type: 'button', className: 'nwp-comment-resolve button-link', onClick: function () { toggleResolve( comment ); } },
+								comment.resolved ? __( '重新打开', 'notion-wp' ) : __( '标记已解决', 'notion-wp' )
+							)
+						)
+					);
+				} )
+			),
+			el( TextareaControl, {
+				rows: 3,
+				placeholder: __( '对这个区块说点什么…', 'notion-wp' ),
+				value: data.draft,
+				onChange: function ( value ) {
+					setData( Object.assign( {}, data, { draft: value } ) );
+				}
+			} ),
+			el( Button, {
+				variant: 'primary',
+				isSmall: true,
+				isBusy: data.sending,
+				disabled: data.sending || ! data.draft.trim(),
+				onClick: submit
+			}, __( '发表讨论', 'notion-wp' ) )
+		) : null
+	);
+}
+
+registerPlugin( 'notion-wp-block-comments', {
+	render: function () {
+		return el(
+			PluginSidebar,
+			{
+				name: 'notion-wp-block-comments',
+				title: __( '区块讨论', 'notion-wp' ),
+				icon: 'format-chat'
+			},
+			el( BlockCommentsPanel, {} )
+		);
+	}
+} );
+
+// ---------------- H2：页面级评论开关（DocumentSettingPanel） ----------------
+registerPlugin( 'notion-wp-page-comments', {
+	render: function () {
+		var postType = useSelect( function ( select ) {
+			return select( 'core/editor' ).getCurrentPostType();
+		}, [] );
+		var commentStatus = useSelect( function ( select ) {
+			return select( 'core/editor' ).getEditedPostAttribute( 'comment_status' );
+		}, [] );
+		var editPost = useDispatch( 'core/editor' ).editPost;
+
+		if ( 'post' !== postType && 'page' !== postType && postType.indexOf( 'nwp_' ) !== 0 ) {
+			return null;
+		}
+
+		var isOpen = 'open' === commentStatus;
+
+		return el(
+			PluginDocumentSettingPanel,
+			{ name: 'notion-wp-page-comments', title: __( '讨论', 'notion-wp' ), initialOpen: true },
+			el( ToggleControl, {
+				label: __( '允许评论', 'notion-wp' ),
+				help: isOpen
+					? __( '页面级开关：读者可评论（各块可单独关闭）。', 'notion-wp' )
+					: __( '已关闭：读者看不到评论入口，已有评论保留。', 'notion-wp' ),
+				checked: isOpen,
+				onChange: function ( value ) {
+					editPost( { comment_status: value ? 'open' : 'closed' } );
+				}
+			} )
+		);
+	}
+} );
+
+// ---------------- 10. 发布面板（链接 / 导出 PDF） ----------------
+registerPlugin( 'notion-wp-post-publish', {
+	render: function () {
+		var PluginPostPublishPanel = wp.editPost.PluginPostPublishPanel || wp.editor.PluginPostPublishPanel;
+		var postId = useSelect( function ( select ) {
+			return select( 'core/editor' ).getCurrentPostId();
+		}, [] );
+		var permalink = useSelect( function ( select ) {
+			return select( 'core/editor' ).getPermalink();
+		}, [] );
+
+		if ( ! postId ) {
+			return null;
+		}
+
+		return el(
+			PluginPostPublishPanel,
+			{ title: 'Notion WP' },
+			permalink ? el( PanelRow, {}, el( ExternalLink, { href: permalink }, __( '查看内容', 'notion-wp' ) ) ) : null,
+			el( PanelRow, {}, el(
+				Button,
+				{
+					variant: 'secondary',
+					isSmall: true,
+					href: CFG.restUrl + 'collab/pdf/' + postId,
+					target: '_blank',
+					rel: 'noopener'
+				},
+				__( '导出 PDF', 'notion-wp' )
+			) ),
+			el( PanelRow, {}, el( 'span', { className: 'nwp-status-info' }, __( '属性在「内容属性」侧栏编辑。', 'notion-wp' ) ) )
+		);
+	}
+} );
+
+// ---------------- 11. 模板选择器 ----------------
+function TemplatePickerDialog( props ) {
+	var onClose = props.onClose;
+	var patterns = useSelect( function ( select ) {
+		return ( select( 'core/blocks' ).getBlockPatterns() || [] ).filter( function ( pattern ) {
+			return 0 === pattern.name.indexOf( 'notion-wp/' );
+		} );
+	}, [] );
+	var insertBlocks = useDispatch( 'core/block-editor' ).insertBlocks;
+
+	function insert( pattern ) {
+		var blocks = wp.blocks.rawHandler( { HTML: pattern.content } );
+		if ( blocks && blocks.length ) {
+			insertBlocks( blocks );
+		}
+		onClose();
+	}
+
+	return el(
+		wp.components.Modal,
+		{ title: __( '插入模板', 'notion-wp' ), onRequestClose: onClose, className: 'nwp-template-picker' },
+		patterns.length === 0 ? el( 'p', {}, __( '还没有可用的模板。', 'notion-wp' ) ) : null,
+		el(
+			'ul',
+			{ className: 'nwp-template-list' },
+			patterns.map( function ( pattern ) {
+				return el(
+					'li',
+					{ key: pattern.name },
+					el( 'button', {
+						type: 'button',
+						className: 'nwp-template-option button',
+						onClick: function () { insert( pattern ); }
+					}, el( 'strong', {}, pattern.title ), el( 'span', { className: 'nwp-template-desc' }, pattern.description || '' ) )
+				);
+			} )
+		)
+	);
+}
+
+registerPlugin( 'notion-wp-template-picker', {
+	render: function () {
+		var state = useState( false );
+		var open = state[ 0 ];
+		var setOpen = state[ 1 ];
+
+		return el(
+			Fragment,
+			{},
+			el(
+				PluginMoreMenuItem,
+				{ onClick: function () { setOpen( true ); } },
+				__( '插入模板…', 'notion-wp' )
+			),
+			open ? el( TemplatePickerDialog, { onClose: function () { setOpen( false ); } } ) : null
+		);
+	}
+} );
+
+// ---------------- 12. 行内颜色格式（文字色 / 背景色） ----------------
+( function () {
+	var registerFormatType = wp.richText.registerFormatType;
+	var applyFormat = wp.richText.applyFormat;
+	var removeFormat = wp.richText.removeFormat;
+	var RichTextToolbarButton = wp.blockEditor.RichTextToolbarButton;
+	var Dropdown = wp.components.Dropdown;
+
+	if ( ! registerFormatType || ! RichTextToolbarButton || ! Dropdown ) {
+		return;
+	}
+
+	var TEXT_COLORS = [
+		{ name: 'default', color: '' },
+		{ name: 'gray', color: '#6b7280' },
+		{ name: 'red', color: '#ef4444' },
+		{ name: 'orange', color: '#f97316' },
+		{ name: 'yellow', color: '#ca8a04' },
+		{ name: 'green', color: '#16a34a' },
+		{ name: 'blue', color: '#2563eb' },
+		{ name: 'purple', color: '#7c3aed' },
+		{ name: 'pink', color: '#db2777' }
+	];
+
+	function ColorEdit( props ) {
+		var isText = 'text' === props.kind;
+		var styleKey = isText ? 'color' : 'backgroundColor';
+		var formatName = 'notion-wp/' + ( isText ? 'text-color' : 'bg-color' );
+
+		return el(
+			Dropdown,
+			{
+				position: 'bottom center',
+				renderToggle: function ( toggle ) {
+					return el( RichTextToolbarButton, {
+						icon: isText ? 'text' : 'editor-textcolor',
+						title: isText ? __( '文字颜色', 'notion-wp' ) : __( '背景颜色', 'notion-wp' ),
+						onClick: toggle.onToggle,
+						isActive: !! toggle.isOpen
+					} );
+				},
+				renderContent: function ( toggle ) {
+					return el(
+						'div',
+						{ className: 'nwp-color-popover', role: 'listbox' },
+						TEXT_COLORS.map( function ( option ) {
+							return el( 'button', {
+								key: option.name,
+								type: 'button',
+								className: 'nwp-color-swatch' + ( '' === option.color ? ' is-clear' : '' ),
+								style: isText ? { color: option.color || 'inherit' } : { background: option.color || 'transparent' },
+								'aria-label': option.name,
+								onClick: function () {
+									if ( '' === option.color ) {
+										props.onChange( removeFormat( props.value, formatName ) );
+									} else {
+										props.onChange( applyFormat( props.value, {
+											type: formatName,
+											attributes: { style: styleKey + ':' + option.color }
+										} ) );
+									}
+									toggle.onClose();
+								}
+							}, '' === option.color ? '⨯' : 'A' );
+						} )
+					);
+				}
+			}
+		);
+	}
+
+	registerFormatType( 'notion-wp/text-color', {
+		title: __( '文字颜色', 'notion-wp' ),
+		tagName: 'span',
+		className: 'nwp-inline-color',
+		attributes: { style: 'style' },
+		edit: function ( props ) {
+			return el( ColorEdit, Object.assign( { kind: 'text' }, props ) );
+		}
+	} );
+
+	registerFormatType( 'notion-wp/bg-color', {
+		title: __( '背景颜色', 'notion-wp' ),
+		tagName: 'span',
+		className: 'nwp-inline-bg',
+		attributes: { style: 'style' },
+		edit: function ( props ) {
+			return el( ColorEdit, Object.assign( { kind: 'bg' }, props ) );
+		}
+	} );
+} )();
+
 } )( window.wp );

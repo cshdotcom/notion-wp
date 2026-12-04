@@ -40,6 +40,12 @@ abstract class Notion_WP_REST_Controller {
 	 * @return callable
 	 */
 	protected function require_cap( $cap ) {
+		// H15：写接口门控 api.enabled + api.write（统一 404，不暴露功能存在与否）。
+		if ( ! nwp_feature_enabled( 'api.enabled' ) || ! nwp_feature_enabled( 'api.write' ) ) {
+			return static function () {
+				return new WP_Error( 'nwp_not_found', __( '接口不存在。', 'notion-wp' ), array( 'status' => 404 ) );
+			};
+		}
 		return static function () use ( $cap ) {
 			if ( ! is_user_logged_in() ) {
 				return new WP_Error( 'nwp_unauthorized', __( '请先登录。', 'notion-wp' ), array( 'status' => 401 ) );
@@ -61,6 +67,12 @@ abstract class Notion_WP_REST_Controller {
 	 * @return callable
 	 */
 	protected function require_read() {
+		// H15：读接口门控 api.enabled + api.read。
+		if ( ! nwp_feature_enabled( 'api.enabled' ) || ! nwp_feature_enabled( 'api.read' ) ) {
+			return static function () {
+				return new WP_Error( 'nwp_not_found', __( '接口不存在。', 'notion-wp' ), array( 'status' => 404 ) );
+			};
+		}
 		return static function ( WP_REST_Request $request ) {
 			if ( is_user_logged_in() ) {
 				return true;

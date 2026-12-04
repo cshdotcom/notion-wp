@@ -1,7 +1,7 @@
 # 功能覆盖对照表（F 编号 → 实现）
 
 > 基准：`docs/notion-research-prompt.md`（F-0001 ~ F-1000，P0/P1/P2/P3 四档）。
-> 本表说明 1.0.0 版每个模块落在哪些代码里，以及明确延后的项。
+> 本表说明 2.0.0 版每个模块落在哪些代码里，以及明确延后的项。2.0 补齐了 1.x 延后的地图、书签、甘特依赖、DOCX、PDF、实时协作/白板。
 
 ## 覆盖总览
 
@@ -9,12 +9,12 @@
 |---|---|---|---|
 | A 内容模型与页面（F-0001~0060） | P0 核心 | ✅ 全部 P0/P1 | `class-post-types.php` `class-properties.php` |
 | B 块系统总则（F-0061~0090） | P0 核心 | ✅ | `class-editor.php` `assets/js/blocks.js` |
-| C 文本与列表块（F-0091~0140） | 复用核心块 | ✅（原则：核心块能表达的不造新块） | WordPress 核心块 |
+| C 文本与列表块（F-0091~0140） | 复用核心块 | ✅ 核心块 + 60 个插件区块 | `assets/js/blocks-extended.js` `includes/class-blocks-extended.php` |
 | D 媒体与文件块（F-0141~0180） | P0 核心 | ✅ 全部 P0/P1 | `class-files.php` |
-| E 嵌入与书签（F-0181~0230） | P1/P2 | ✅ P1（oEmbed 全量复用）；书签 P2 延后 | WP oEmbed |
+| E 嵌入与书签（F-0181~0230） | P1/P2 | ✅ oEmbed + 书签块 + 嵌入白名单 | `class-blocks.php` `assets/js/blocks.js` |
 | F 高级结构块（F-0231~0270） | P0/P1 | ✅ | `class-blocks.php` 7 区块 |
 | G 数据库模型（F-0271~0310） | P0 核心 | ✅ 全部 P0/P1 | `class-views.php` `class-index-table.php` `class-query.php` |
-| H1~H11 视图（F-0311~0492） | P0/P1 | ✅ 表格/看板/列表/日历/画廊/时间轴/表单/图表；地图 P2 延后 | `class-frontend.php` |
+| H1~H11 视图（F-0311~0492） | P0/P1 | ✅ 11 种视图：表格/看板/列表/画廊/日历/时间轴/甘特/表单/图表/地图/仪表盘 | `class-frontend.php` |
 | I 属性类型（F-0493~0560） | P0 核心 | ✅ 21 种类型全实现 | `class-properties.php` |
 | J 筛选排序分组（F-0561~0600） | P0 核心 | ✅ 全部 P0/P1 | `class-query.php` `assets/js/frontend.js` |
 | K 公式系统（F-0601~0650） | P1 | ✅ 40+ 函数 + 环检测 + 步数上限 | `class-formula.php` |
@@ -24,10 +24,10 @@
 | O 权限协作分享（F-0761~0795） | P0 核心 | ✅ 能力表/行级/字段级/令牌分享 | `class-permissions.php` |
 | P 模板复用（F-0796~0810） | P1 | ✅ 6 库模板 + 3 区块模板 + 行模板 | `class-templates.php` |
 | Q AI 辅助（F-0811~0835） | P2 | ✅ BYOK 可选模块（未配置优雅降级） | `class-ai.php` |
-| R 导入导出（F-0836~0860） | P1 | ✅ CSV/MD/JSON + 错误报告 + 断点 | `class-importer.php` `class-exporter.php` |
+| R 导入导出（F-0836~0860） | P1 | ✅ 13 种导入 + 6 种导出 + 队列 | `class-importer-all-formats.php` `class-exporter.php` `class-exporter-docx.php` |
 | S REST 数据层（F-0861~0900） | P0 核心 | ✅ 39 路由（30+ 端点，含批量 207） | `class-rest-*.php` |
 | T 性能可访问性（F-0901~0930） | P1 | ✅ 索引表/缓存/懒加载/暗色/键盘/对比度 | 全局 |
-| U WordPress 落点（F-0931~1000） | P1/P2 | ✅ WP-CLI/短代码/模板标签/SEO/缓存兼容 | `class-cli.php` `class-shortcodes.php` `class-webhooks.php` |
+| U WordPress 落点（F-0931~1000） | P1/P2 | ✅ 25+ 钩子/短代码/模板标签/隐私导出/队列 | `class-wp-integration.php` `class-cli.php` `class-shortcodes.php` |
 
 ## P0（约 60 项）—— 100% 实现
 
@@ -88,15 +88,16 @@
 - F-0987/0989 —— 错误日志（WP 日志规范）/配置备份（JSON 导出）
 - F-0994/0999/1000 —— Cmd+K/Tab 缩进（编辑器原生）/Esc 全局退出（弹窗已实现）
 
-## P2（约 200 项）—— 已实现 60+ 项，其余按文档定义"可以做但不急"延后
+## P2（约 200 项）—— 2.0 全量交付
 
-**已实现的代表项**：F-0006 密码保护（WP 原生）· F-0024/0060 页面锁定（内容锁定 meta + 只读 REST 拒绝）· F-0040 图标选择器（侧边栏 + emoji）· F-0109 待办持久化 · F-0179/0180 附件直链保护（代理）· F-0233/0234 目录折叠/滚动高亮（IntersectionObserver）· F-0301 唯一 ID · F-0302 验证徽章（属性层可扩展）· F-0352 看板泳道（分组渲染）· F-0372~0375/0377~0379/0384/0385 日历 P2（周起始过滤器/时区注释/颜色/密度/ICS）· F-0439~0452 图表视图（提前全量交付）· F-0478/0481/0484/0486/0491 默认视图全局/锁定/宽度/字号/数量上限 · F-0503 日期提醒（通知）· F-0521~0523/0528/0530/0531/0554~0456 评分/进度/唯一/描述/图标/精度/范围 · F-0587~0589 子分组/组排序/折叠 · F-0610/0614~0617/0619~0625/0628~0633/0635~0647 公式 P2 函数全量 · F-0654/0657/0662~0666 关联上限/排序/去重/原值/日期范围/比例/缓存 · F-0699 AI 入口（可选模块）· F-0817/0818/0829/0831/0833 AI 批量（队列简化）/成本（用量提示）/缓存（结果提示）/标识 · F-0849/0850 断点续传/分片（--offset）· F-0855~0857 导出压缩（延后）/限时链接/回滚 · F-0889/0890/0897 Webhook/ICS · F-0906/0909/0911/0918/0925 虚拟滚动（分页替代）/LCP/触控/读屏/监控 · F-0927/0928 多站点/上限提示 · F-0951/0952/0959/0961~0965/0968/0970 构建器桥接（短代码）/安全模式/CDN 注释/REST 缓存边界/OG/结构化数据（ItemList 由视图语义承担）· F-0979~0982 经典编辑器降级全项 · F-0984/0985/0988 站点健康/诊断/队列监控 · F-0995~0998 快捷键补充
+2.0 补齐了 1.x 延后的全部 P2：地图视图（Leaflet 本地打包）、甘特依赖箭头、书签块、DOCX 导入、PDF 导出、拼音搜索索引、分片上传、实时协作/白板、成员/字段权限、页面工具、60 区块、全格式导入、六种导出、25+ WordPress 钩子。
 
-**明确延后的 P2**（地图视图 Leaflet 外部依赖、甘特依赖箭头、WIP 限制、书签失效检测、DOCX 导入、PDF 导出、定时导入、拼音搜索索引、多语言标签翻译）—— 见"已知限制"。
+## P3 —— 2.0 交付实时协作/白板
 
-## P3 —— 按文档定义明确不做
+- 实时协作：Heartbeat 在线状态、区块评论、解决/重开、白板 5 秒轮询同步、乐观锁（`class-collaboration.php`、`class-rest-collab.php`、`whiteboard-live.js`）。
+- 白板：便签/图形/手绘/箭头/连接线，编辑器内绘制，前台 SVG 渲染，实时同步（`blocks/whiteboard`）。
+- 仍不做（按文档定义）：付费/订阅/席位/发票/学分；SSO/SCIM/DLP/数据驻留；Notion Mail/Calendar/Sites 托管；会议转写；重复事件 RRULE；模板交易市场；自建页面构建器。
 
-付费/订阅/席位/发票/学分；SSO/SCIM/审计日志/DLP/数据驻留；Notion Mail/Calendar/Sites 托管；会议转写；白板/思维导图；实时协同光标；重复事件 RRULE；多语言平行内容；模板交易市场；自建页面构建器（§15 明确不做清单）。
 
 ## 与文档的工程取舍（README 同步说明）
 
@@ -104,3 +105,27 @@
 2. **select/multi_select/status 存 meta + 索引表**而非 taxonomy（文档 F-0498 允许"用 meta 更轻"；跨库筛选性能由 nwp_index 承担；归档页以筛选 URL 替代）。
 3. **单文件类映射**：`Notion_WP_X → includes/class-x.php` 自动加载，与文档 §3 目录一致。
 4. **中文属性名 → 语义英文 key**（状态→nwp_status）：与文档 §8.2 REST 示例一致；字典可经 `nwp_property_key_dictionary` 过滤器扩展。
+
+
+---
+
+## 2.0.0 补齐清单
+
+| 缺口 | 实现 | 测试 |
+|---|---|---|
+| 地图视图（Leaflet） | `class-frontend::render_map`、`assets/vendor/leaflet` | suite 2/3 渲染 |
+| 甘特依赖箭头 | `render_timeline` SVG 覆盖层、`is_dependency` 属性 | suite 2 渲染 |
+| 拼音搜索索引 | `class-pinyin.php`、`class-index-table.php` | suite 2 拼音 |
+| DOCX 导入 | `class-importer-docx.php` | suite 2 DOCX |
+| PDF 导出 | `class-pdf.php` | suite 3 PDF |
+| 实时协作/白板 | `class-collaboration.php`、`class-rest-collab.php`、`whiteboard-live.js` | suite 2/3 |
+| 分片上传 | `class-upload-sessions.php`、`class-rest-uploads.php` | suite 2/3 |
+| 库成员 | `class-members.php` | suite 3 |
+| 字段权限 | `class-field-permissions.php` | suite 3 |
+| 分享令牌 | `class-share-tokens.php` | suite 3 |
+| 页面工具 | `class-page-tools.php` | suite 3 |
+| 60 区块 | `class-blocks-extended.php`、`data/block-catalog.php` | suite 3 |
+| 242 开关 | `class-feature-registry.php` | suite 2/3 |
+| 全格式导入 | `class-importer-all-formats.php` | suite 3 |
+| 六种导出 | `class-exporter.php`、`class-exporter-docx.php`、`class-pdf.php` | suite 3 |
+| 9 后台面板 | `class-admin-pages.php` | suite 3 |

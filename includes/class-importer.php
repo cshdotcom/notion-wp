@@ -40,14 +40,49 @@ class Notion_WP_Importer {
 		$ext = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
 		switch ( $ext ) {
 			case 'csv':
+			case 'tsv':
+				if ( ! nwp_feature_enabled( 'io.importCsv' ) ) {
+					return new WP_Error( 'nwp_forbidden', __( 'CSV 导入已关闭。', 'notion-wp' ), array( 'status' => 403 ) );
+				}
 				return self::import_csv( $path, $database_id, $options );
 			case 'md':
 			case 'markdown':
+				if ( ! nwp_feature_enabled( 'io.importMarkdown' ) ) {
+					return new WP_Error( 'nwp_forbidden', __( 'Markdown 导入已关闭。', 'notion-wp' ), array( 'status' => 403 ) );
+				}
 				return self::import_markdown( $path, $database_id, $options );
 			case 'json':
+				if ( ! nwp_feature_enabled( 'io.backup' ) ) {
+					return new WP_Error( 'nwp_forbidden', __( 'JSON 备份导入已关闭。', 'notion-wp' ), array( 'status' => 403 ) );
+				}
 				return self::import_json( $path, $database_id, $options );
+			case 'xlsx':
+				return Notion_WP_Importer_All_Formats::import_xlsx( $path, $database_id, $options );
+			case 'xml':
+				return Notion_WP_Importer_All_Formats::import_wxr( $path, $database_id, $options );
+			case 'zip':
+				return Notion_WP_Importer_All_Formats::import_notion_zip( $path, $database_id, $options );
+			case 'html':
+			case 'htm':
+				return Notion_WP_Importer_All_Formats::import_html( $path, $database_id, $options );
+			case 'docx':
+				// DOCX → 行导入（区块转换见 Notion_WP_Importer_DOCX）。
+				require_once NOTION_WP_DIR . 'includes/class-importer-docx.php';
+				$importer = new Notion_WP_Importer_DOCX();
+				$opened = $importer->open( $path );
+				if ( is_wp_error( $opened ) ) {
+					return $opened;
+				}
+				return $importer->import( $database_id, array(
+					'author' => isset( $options['author'] ) ? $options['author'] : get_current_user_id(),
+					'status' => 'draft',
+				) );
 			default:
-				return new WP_Error( 'nwp_bad_request', __( '仅支持 CSV、Markdown、JSON 文件。', 'notion-wp' ), array( 'status' => 400 ) );
+				return new WP_Error(
+					'nwp_bad_request',
+					__( '支持的格式：CSV / TSV / Markdown / JSON / XLSX / DOCX / HTML / WXR(XML) / Notion ZIP。', 'notion-wp' ),
+					array( 'status' => 400 )
+				);
 		}
 	}
 

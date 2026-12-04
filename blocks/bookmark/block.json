@@ -1,0 +1,70 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "notion-wp/bookmark",
+  "title": "书签",
+  "category": "notion-wp",
+  "description": "网页书签卡片：自动抓取链接的标题、摘要与预览图（服务端缓存 7 天）。",
+  "keywords": [
+    "bookmark",
+    "link",
+    "书签",
+    "链接卡片",
+    "收藏"
+  ],
+  "textdomain": "notion-wp",
+  "attributes": {
+    "url": {
+      "type": "string",
+      "default": ""
+    },
+    "title": {
+      "type": "string",
+      "default": ""
+    },
+    "description": {
+      "type": "string",
+      "default": ""
+    },
+    "image": {
+      "type": "string",
+      "default": ""
+    },
+    "showImage": {
+      "type": "boolean",
+      "default": true
+    },
+    "compact": {
+      "type": "boolean",
+      "default": false
+    },
+    "newTab": {
+      "type": "boolean",
+      "default": false
+    },
+    "nwpCommentsEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "nwpBlockId": {
+      "type": "string"
+    }
+  },
+  "supports": {
+    "anchor": true,
+    "customClassName": true,
+    "align": [
+      "wide",
+      "full"
+    ]
+  },
+  "example": {
+    "attributes": {
+      "url": "https://wordpress.org/",
+      "title": "WordPress.org",
+      "description": "Create a place for your ideas.",
+      "showImage": true
+    }
+  },
+  "render": "file:./render.php"
+}

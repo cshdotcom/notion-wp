@@ -19,21 +19,26 @@ class Notion_WP_Permissions {
 	 */
 	public static function capabilities() {
 		return array(
-			'nwp_view_databases'   => array( 'label' => __( '查看数据库列表', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author', 'contributor', 'subscriber' ) ),
-			'nwp_view_database'    => array( 'label' => __( '查看数据库', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author', 'contributor', 'subscriber' ) ),
-			'nwp_view_entries'     => array( 'label' => __( '查询行', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author', 'contributor', 'subscriber' ) ),
-			'nwp_view_entry'       => array( 'label' => __( '查看单行', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author', 'contributor', 'subscriber' ) ),
+			'nwp_view_databases'   => array( 'label' => __( '查看数据库列表', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author' ) ),
+			'nwp_view_database'    => array( 'label' => __( '查看数据库', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author' ) ),
+			'nwp_view_entries'     => array( 'label' => __( '查询行', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author' ) ),
+			'nwp_view_entry'       => array( 'label' => __( '查看单行', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author' ) ),
 			'nwp_create_entry'     => array( 'label' => __( '新建行', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author' ) ),
 			'nwp_edit_entry'       => array( 'label' => __( '编辑行', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author' ) ),
 			'nwp_delete_entry'     => array( 'label' => __( '删除行', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
-			'nwp_manage_databases' => array( 'label' => __( '新建/删除数据库', 'notion-wp' ), 'roles' => array( 'administrator' ) ),
+			'nwp_edit_database'    => array( 'label' => __( '新建/编辑数据库结构', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
+			'nwp_manage_databases' => array( 'label' => __( '删除/管理全部数据库', 'notion-wp' ), 'roles' => array( 'administrator' ) ),
 			'nwp_manage_database'  => array( 'label' => __( '改库设置', 'notion-wp' ), 'roles' => array( 'administrator' ) ),
 			'nwp_manage_schema'    => array( 'label' => __( '改属性（schema）', 'notion-wp' ), 'roles' => array( 'administrator' ) ),
 			'nwp_manage_views'     => array( 'label' => __( '改视图', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
-			'nwp_import'           => array( 'label' => __( '导入', 'notion-wp' ), 'roles' => array( 'administrator' ) ),
-			'nwp_export'           => array( 'label' => __( '导出', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
+			'nwp_import'           => array( 'label' => __( '导入', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
+			'nwp_export'           => array( 'label' => __( '导出', 'notion-wp' ), 'roles' => array( 'administrator', 'editor', 'author' ) ),
 			'nwp_share'            => array( 'label' => __( '分享', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
 			'nwp_use_ai'           => array( 'label' => __( '使用 AI', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
+			// 附录 H16：新增强化能力。
+			'nwp_manage_features'  => array( 'label' => __( '改功能开关', 'notion-wp' ), 'roles' => array( 'administrator' ) ),
+			'nwp_moderate_comments' => array( 'label' => __( '审核区块评论', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
+			'nwp_manage_templates' => array( 'label' => __( '管理模板库', 'notion-wp' ), 'roles' => array( 'administrator', 'editor' ) ),
 		);
 	}
 
@@ -47,6 +52,64 @@ class Notion_WP_Permissions {
 	/**
 	 * 给默认角色授予插件能力（激活与升级时调用）。
 	 */
+	/**
+	 * 审计日志（附录 H16.7）：开关变更、库结构变更、批量删除。
+	 *
+	 * @param string $action      动作（feature_changed / schema_changed / bulk_delete …）。
+	 * @param string $object_type 对象类型。
+	 * @param int    $object_id   对象 ID。
+	 * @param array  $detail      详情。
+	 * @return int 日志 ID。
+	 */
+	public static function audit( $action, $object_type, $object_id = 0, $detail = array() ) {
+		global $wpdb;
+		$wpdb->insert(
+			Notion_WP_Install::table( 'nwp_audit_log' ),
+			array(
+				'user_id'     => get_current_user_id(),
+				'action'      => sanitize_key( (string) $action ),
+				'object_type' => sanitize_key( (string) $object_type ),
+				'object_id'   => (int) $object_id,
+				'detail'      => wp_json_encode( $detail, JSON_UNESCAPED_UNICODE ),
+				'ip'          => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+				'created_at'  => current_time( 'mysql' ),
+			),
+			array( '%d', '%s', '%s', '%d', '%s', '%s', '%s' )
+		);
+		return (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * 同步角色能力：补齐缺失、移除已不再授予的能力（升级/矩阵变更时调用）。
+	 *
+	 * 注意：只移除插件自己的 nwp_* 能力，不碰核心能力。
+	 */
+	public static function reconcile_capabilities() {
+		$capabilities = apply_filters( 'nwp_role_capabilities', self::capabilities() );
+		$plugin_caps  = array_keys( self::capabilities() );
+		$wp_roles     = wp_roles();
+		if ( ! $wp_roles ) {
+			return;
+		}
+		foreach ( $wp_roles->roles as $role_name => $role_data ) {
+			$role = get_role( $role_name );
+			if ( ! $role ) {
+				continue;
+			}
+			// 先移除所有插件能力，再按矩阵重新授予。
+			foreach ( $plugin_caps as $cap ) {
+				if ( $role->has_cap( $cap ) ) {
+					$role->remove_cap( $cap );
+				}
+			}
+			foreach ( $capabilities as $cap => $spec ) {
+				if ( in_array( $role_name, $spec['roles'], true ) ) {
+					$role->add_cap( $cap );
+				}
+			}
+		}
+	}
+
 	public static function grant_capabilities() {
 		$capabilities = self::capabilities();
 		/**
@@ -114,6 +177,11 @@ class Notion_WP_Permissions {
 		}
 		$post_status_obj = get_post_status_object( $post->post_status );
 		if ( ! $post_status_obj ) {
+			return false;
+		}
+		// H22 记录级：行所属库不可见则整行不可见（公开库除外，管理员始终可见）。
+		$database_id = Notion_WP_Post_Types::database_id_for_post_type( $post->post_type );
+		if ( $database_id && ! Notion_WP_Members::can_view( $database_id, $user_id ) ) {
 			return false;
 		}
 		if ( $post_status_obj->public ) {
@@ -250,14 +318,7 @@ class Notion_WP_Permissions {
 	 * @return array 过滤后的注册表。
 	 */
 	public static function filter_registry_for_user( $registry ) {
-		$out = array();
-		foreach ( $registry as $key => $prop ) {
-			$cap = isset( $prop['cap'] ) ? (string) $prop['cap'] : '';
-			if ( '' === $cap || current_user_can( $cap ) ) {
-				$out[ $key ] = $prop;
-			}
-		}
-		return $out;
+		return Notion_WP_Field_Permissions::prune_registry( $registry, get_current_user_id() );
 	}
 
 	/**
@@ -296,7 +357,17 @@ class Notion_WP_Permissions {
 	 * @param string $token 令牌。
 	 * @return array|null {database_id, expires, scope} 或 null。
 	 */
-	public static function validate_share_token( $token ) {
+	public static function validate_share_token( $token, $password = '' ) {
+		$data = Notion_WP_Share_Tokens::validate( $token, $password );
+		if ( $data ) {
+			return array(
+				'database_id' => (int) $data['object_id'],
+				'object_id'   => (int) $data['object_id'],
+				'scope'       => $data['scope'],
+				'type'        => $data['type'],
+			);
+		}
+		// 兼容 1.x 旧令牌（存于 _nwp_share_tokens 且无 type 字段）。
 		$token = preg_replace( '/[^a-z0-9]/i', '', (string) $token );
 		if ( strlen( $token ) < 16 ) {
 			return null;

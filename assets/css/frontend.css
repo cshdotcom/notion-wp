@@ -1569,3 +1569,145 @@ details.nwp-callout summary::after {
 		box-shadow: none;
 	}
 }
+
+/* =========================================================================
+ * 2.0：地图视图 / 甘特箭头 / 区块评论 / 白板 / 公式 / 脉搏 / 封面
+ * ========================================================================= */
+
+/* 地图 */
+.nwp-map{margin:12px 0;border-radius:10px;overflow:hidden;border:1px solid var(--nwp-line,#e5e7eb)}
+.nwp-map-canvas{height:420px;background:#f8fafc}
+.nwp-map-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.nwp-map-item{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;border-radius:8px;background:var(--nwp-surface-2,#f6f7f9);font-size:13px}
+.nwp-map-item a{font-weight:600;color:inherit;text-decoration:none}
+.nwp-map-item a:hover{text-decoration:underline}
+.nwp-map-address{color:var(--nwp-muted,#6b7280);font-size:12px}
+.nwp-map-unlocated{font-size:12px;color:var(--nwp-muted,#6b7280)}
+.nwp-map-pop{font-size:13px;line-height:1.5}
+.nwp-map-pop p{margin:4px 0}
+.nwp-map-pop-count{font-weight:600}
+.nwp-map-pop ul{margin:6px 0 0;padding-left:16px}
+.nwp-map-cluster{background:#2563eb;color:#fff;border-radius:10px;font-size:11px;font-weight:700;padding:1px 5px}
+.leaflet-container{font:inherit}
+
+/* 时间轴依赖箭头 */
+.nwp-timeline-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+.nwp-timeline-rows{position:relative}
+.nwp-dep-line{fill:none;stroke:#6b7280;stroke-width:1.6}
+.nwp-dep-head{fill:#6b7280}
+.nwp-timeline-weekend{position:absolute;top:0;bottom:0;width:2px;background:rgba(148,163,184,.18);pointer-events:none}
+.nwp-timeline-track{position:relative}
+
+/* 白板 */
+.nwp-whiteboard{margin:14px 0;border-radius:12px;overflow:hidden;border:1px solid var(--nwp-line,#e5e7eb)}
+.nwp-whiteboard svg{display:block;max-width:100%}
+.nwpwb-canvas{touch-action:none;cursor:crosshair;background:#fff}
+.nwpwb-canvas.bg-grid,.nwp-whiteboard.bg-grid{background:#fbfbfc}
+.nwpwb-note-text{font:12px/1.5 sans-serif;padding:2px;word-break:break-word}
+.nwpwb-text{font:12px sans-serif;fill:#374151}
+.nwpwb-toolbar{display:flex;align-items:center;gap:4px;padding:6px;border-bottom:1px solid var(--nwp-line,#e5e7eb);flex-wrap:wrap}
+.nwpwb-tool{min-width:32px;height:28px;border:1px solid transparent;border-radius:6px;background:transparent;cursor:pointer;font-size:14px}
+.nwpwb-tool:hover{background:var(--nwp-surface-2,#f3f4f6)}
+.nwpwb-tool.is-active{border-color:#2563eb;background:#eff6ff}
+.nwpwb-colors{display:inline-flex;gap:3px;margin-left:8px}
+.nwpwb-color{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.nwpwb-color.is-active{border-color:#111827}
+.nwpwb-hint{font-size:11px;color:#6b7280;margin-left:8px}
+.nwpwb-text-editor{position:absolute;z-index:5;font:12px/1.4 sans-serif;border:1px solid #2563eb;border-radius:4px;resize:none}
+
+/* 公式 */
+.nwp-math{margin:12px 0;padding:8px 12px;background:var(--nwp-surface-2,#f8fafc);border-radius:8px;overflow-x:auto}
+.nwp-math-inline{display:inline-block;padding:0 4px}
+.nwp-math-raw{font-family:ui-monospace,monospace;font-size:13px;color:var(--nwp-muted,#6b7280)}
+
+/* 区块评论气泡（H6） */
+[data-nwp-block]{position:relative}
+.nwp-comment-bubble{position:absolute;right:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:1px solid var(--nwp-line,#e5e7eb);background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer;font-size:13px;line-height:1;opacity:0;transition:opacity .15s;z-index:20;padding:0}
+[data-nwp-block]:hover>.nwp-comment-bubble,.nwp-comment-bubble:focus-visible{opacity:1}
+body.nwp-comments-closed .nwp-comment-bubble{display:none}
+@media (hover:none){.nwp-comment-bubble{opacity:.7;width:24px;height:24px;right:-8px;top:-8px;font-size:11px}}
+.nwp-comments-drawer{position:fixed;right:0;top:0;bottom:0;width:min(380px,92vw);background:#fff;border-left:1px solid var(--nwp-line,#e5e7eb);box-shadow:-8px 0 24px rgba(0,0,0,.08);z-index:1000;display:flex;flex-direction:column}
+.nwp-comments-drawer[hidden]{display:none}
+.nwp-comments-drawer header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--nwp-line,#e5e7eb)}
+.nwp-comments-close{background:none;border:none;font-size:20px;cursor:pointer;line-height:1}
+.nwp-comments-list{list-style:none;margin:0;padding:12px 16px;overflow-y:auto;flex:1}
+.nwp-comment{display:flex;gap:10px;margin-bottom:12px}
+.nwp-comment-avatar{width:28px;height:28px;border-radius:50%}
+.nwp-comment-body{flex:1;font-size:13px}
+.nwp-comment-body p{margin:2px 0 4px}
+.nwp-comment-resolve{background:none;border:none;color:#2563eb;cursor:pointer;font-size:12px;padding:0}
+.nwp-comment.is-resolved{opacity:.6}
+.nwp-comment.is-resolved .nwp-comment-body p{text-decoration:line-through}
+.nwp-comments-resolved{margin:0 16px 8px;font-size:12px;color:var(--nwp-muted,#6b7280)}
+.nwp-comments-resolved>summary{cursor:pointer;padding:4px 0}
+.nwp-comments-drawer footer{padding:12px 16px;border-top:1px solid var(--nwp-line,#e5e7eb)}
+.nwp-comments-drawer footer textarea{width:100%;border:1px solid var(--nwp-line,#e5e7eb);border-radius:8px;padding:8px;font:inherit;font-size:13px;box-sizing:border-box;margin-bottom:8px}
+.nwp-comments-empty{padding:8px 16px;color:var(--nwp-muted,#6b7280);font-size:13px}
+.nwp-comments-overview{margin:32px 0;padding-top:16px;border-top:1px solid var(--nwp-line,#e5e7eb)}
+.nwp-co-list{list-style:none;padding:0;margin:8px 0}
+.nwp-co-item{padding:8px 0;border-bottom:1px dashed var(--nwp-line,#e5e7eb);font-size:13px}
+.nwp-co-target{display:inline-block;background:var(--nwp-surface-2,#f3f4f6);border-radius:6px;padding:1px 8px;font-size:11px;color:var(--nwp-muted,#6b7280);margin-right:6px}
+.nwp-co-resolved{color:#059669}
+.nwp-co-item.is-resolved{opacity:.6}
+
+/* 脉搏提示（toast） */
+.nwp-pulse-toast{position:fixed;right:16px;bottom:16px;z-index:1200;display:flex;align-items:center;gap:10px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);animation:nwp-slide-in .2s ease-out}
+.nwp-pulse-toast .nwp-btn{border-color:rgba(255,255,255,.3)}
+.nwp-pulse-close{background:none;border:none;color:#fff;font-size:16px;cursor:pointer;opacity:.7}
+.nwp-pulse-toast.is-leaving{opacity:0;transition:opacity .3s}
+
+/* 数据库封面（特色图像） */
+.nwp-db-header.has-cover{position:relative;padding:56px 0 8px}
+.nwp-db-cover{position:absolute;inset:0;background-size:cover;background-position:center;border-radius:10px 10px 0 0;opacity:.92}
+.nwp-db-header.has-cover .nwp-db-title,.nwp-db-header.has-cover .nwp-db-description{position:relative;text-shadow:0 1px 6px rgba(255,255,255,.9)}
+.nwp-db-icon-image{width:28px;height:28px;border-radius:6px;vertical-align:-6px;margin-right:6px}
+
+/* 日历重复事件 */
+.nwp-event-repeat .nwp-repeat-mark{font-size:10px}
+.nwp-calendar-event.nwp-event-repeat{opacity:.85;border-style:dashed}
+
+/* 按钮属性 */
+.nwp-property-button.is-done{border-color:#059669;color:#059669}
+
+/* 减动效 */
+@media (prefers-reduced-motion:reduce){
+	.nwp-pulse-toast{animation:none}
+	.nwp-comment-bubble{transition:none}
+}
+
+/* 暗色模式 */
+@media (prefers-color-scheme:dark){
+	.nwp-map,.nwp-whiteboard{border-color:#374151}
+	.nwp-map-canvas{background:#1f2937}
+	.nwp-map-item{background:#1f2937}
+	.nwp-comments-drawer{background:#111827;border-color:#374151}
+	.nwp-comment-bubble{background:#111827;color:#f9fafb}
+	.nwpwb-canvas.bg-grid{background:#111827}
+	.nwp-math{background:#1f2937}
+	.nwpwb-note-text{color:#111827}
+}
+
+/* ---------- 2.0 仪表盘视图 ---------- */
+.nwp-dashboard { display: grid; gap: 16px; }
+.nwp-dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.nwp-dashboard-card { display: flex; flex-direction: column; gap: 2px; padding: 14px; border: 1px solid rgba(0,0,0,.08); border-radius: 10px; background: rgba(0,0,0,.015); }
+.nwp-dashboard-icon { font-size: 1.2em; }
+.nwp-dashboard-value { font-size: 1.6em; font-weight: 700; }
+.nwp-dashboard-label { font-size: .82em; opacity: .6; }
+.nwp-dashboard-panel { padding: 16px; border: 1px solid rgba(0,0,0,.08); border-radius: 10px; }
+.nwp-dashboard-title { margin: 0 0 10px; font-size: 1em; }
+.nwp-dashboard-status { list-style: none; margin: 0; padding: 0; }
+.nwp-dashboard-status li { display: grid; grid-template-columns: 100px 1fr 36px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: .85em; }
+.nwp-dashboard-bar { height: 8px; border-radius: 999px; background: rgba(0,0,0,.07); overflow: hidden; }
+.nwp-dashboard-bar span { display: block; height: 100%; background: #2383e2; border-radius: 999px; }
+.nwp-dashboard-count { text-align: right; opacity: .65; }
+.nwp-dashboard-recent { list-style: none; margin: 0; padding: 0; }
+.nwp-dashboard-recent li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,.05); font-size: .88em; }
+.nwp-dashboard-recent time { opacity: .55; white-space: nowrap; }
+
+/* ---------- 2.0 只读横幅 ---------- */
+.nwp-readonly-banner { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin: 0 0 16px; border: 1px solid rgba(253,188,71,.5); border-radius: 8px; background: rgba(253,188,71,.12); font-size: .9em; }
+
+/* ---------- 2.0 格式工具 ---------- */
+.nwp-inline-code { padding: 1px 4px; border-radius: 4px; background: rgba(35,131,226,.12); font-family: "SFMono-Regular", Consolas, monospace; font-size: .9em; }
+.nwp-highlight { background: rgba(253,188,71,.45); padding: 0 2px; }
