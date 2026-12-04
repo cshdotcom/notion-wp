@@ -269,7 +269,7 @@ class Notion_WP_Share_Tokens {
                                 if ( ! empty( $entry['expires'] ) && time() > (int) $entry['expires'] ) {
                                         return null;
                                 }
-                                if ( ! empty( $entry['max_uses'] ) && (int) $entry['uses'] >= (int) $entry['max_uses'] ) {
+                                if ( ! empty( $entry['max_uses'] ) && ( isset( $entry['uses'] ) ? (int) $entry['uses'] : 0 ) >= (int) $entry['max_uses'] ) {
                                         return null;
                                 }
                                 if ( ! empty( $entry['password'] ) && ( '' === $password || ! wp_check_password( $password, $entry['password'] ) ) ) {
